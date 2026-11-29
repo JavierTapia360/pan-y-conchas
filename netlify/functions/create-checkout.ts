@@ -101,7 +101,7 @@ export default async function createCheckout(request: Request) {
       },
     });
     if (!session.url) return json({ error: 'checkout_unavailable' }, 502);
-    return json({ url: session.url });
+    return json({ url: session.url, sessionId: session.id });
   } catch {
     return json({ error: 'checkout_unavailable' }, 502);
   }

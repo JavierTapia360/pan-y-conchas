@@ -6,18 +6,22 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { useCatalogCart } from '@/components/catalog-cart-provider';
 import { useLanguage } from '@/components/language-context';
+import {
+  cartMatchesCheckout,
+  checkoutSnapshotKey,
+} from '@/lib/checkout-return';
 
 export function StripeTestResult() {
   const { copy } = useLanguage();
-  const { clear } = useCatalogCart();
-  const clearRef = useRef(clear);
+  const { clear, items } = useCatalogCart();
+  const cartRef = useRef({ clear, items });
   const [status, setStatus] = useState<'checking' | 'verified' | 'pending'>(
     'checking',
   );
 
   useEffect(() => {
-    clearRef.current = clear;
-  }, [clear]);
+    cartRef.current = { clear, items };
+  }, [clear, items]);
 
   useEffect(() => {
     const sessionId = new URLSearchParams(window.location.search).get(
@@ -38,7 +42,15 @@ export function StripeTestResult() {
       .then((result) => {
         if (controller.signal.aborted) return;
         if (result?.paid) {
-          clearRef.current();
+          try {
+            const key = checkoutSnapshotKey(sessionId);
+            const snapshot = window.sessionStorage.getItem(key);
+            window.sessionStorage.removeItem(key);
+            if (cartMatchesCheckout(cartRef.current.items, snapshot))
+              cartRef.current.clear();
+          } catch {
+            // Confirm the payment even when browser storage is unavailable.
+          }
           setStatus('verified');
         } else setStatus('pending');
       })

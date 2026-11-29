@@ -126,3 +126,23 @@ describe('Stripe test checkout', () => {
     });
   });
 });
+
+describe('checkout return cart protection', () => {
+  it('preserves a newer cart or a previously consumed checkout', async () => {
+    const { cartMatchesCheckout } = await import('@/lib/checkout-return');
+    const purchased = [
+      { slug: 'mac-1', presentation: 'oz' as const, quantity: 1 },
+    ];
+    expect(cartMatchesCheckout(purchased, JSON.stringify(purchased))).toBe(
+      true,
+    );
+    expect(cartMatchesCheckout(purchased, null)).toBe(false);
+    expect(
+      cartMatchesCheckout(
+        [{ ...purchased[0], quantity: 2 }],
+        JSON.stringify(purchased),
+      ),
+    ).toBe(false);
+    expect(cartMatchesCheckout(purchased, 'invalid')).toBe(false);
+  });
+});

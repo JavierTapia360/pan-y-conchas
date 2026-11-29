@@ -12,6 +12,7 @@ import {
   getCatalogPresentationLabel,
   getCatalogPrice,
 } from '@/data/catalog-cart';
+import { checkoutSnapshotKey } from '@/lib/checkout-return';
 
 export function CatalogCartPage() {
   const { copy, language } = useLanguage();
@@ -48,12 +49,23 @@ export function CatalogCartPage() {
       });
       const result = (await response.json()) as {
         url?: string;
+        sessionId?: string;
         error?: string;
       };
       if (!response.ok || !result.url) throw new Error(result.error);
       const checkoutUrl = new URL(result.url);
       if (checkoutUrl.hostname !== 'checkout.stripe.com')
         throw new Error('invalid_checkout_url');
+      if (result.sessionId) {
+        try {
+          window.sessionStorage.setItem(
+            checkoutSnapshotKey(result.sessionId),
+            JSON.stringify(items),
+          );
+        } catch {
+          // Checkout remains available when browser storage is disabled.
+        }
+      }
       window.location.assign(checkoutUrl.href);
     } catch {
       setStripeError(copy.cart.stripeError);
