@@ -15,6 +15,7 @@ export function StripeTestResult() {
   const { copy } = useLanguage();
   const { clear, items } = useCatalogCart();
   const cartRef = useRef({ clear, items });
+  const [orderNumber, setOrderNumber] = useState('');
   const [status, setStatus] = useState<'checking' | 'verified' | 'pending'>(
     'checking',
   );
@@ -32,31 +33,48 @@ export function StripeTestResult() {
       return;
     }
     const controller = new AbortController();
-    fetch(
-      `/.netlify/functions/verify-checkout?session_id=${encodeURIComponent(sessionId)}`,
-      { signal: controller.signal },
-    )
-      .then(async (response) =>
-        response.ok ? ((await response.json()) as { paid?: boolean }) : null,
-      )
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        if (result?.paid) {
-          try {
-            const key = checkoutSnapshotKey(sessionId);
-            const snapshot = window.sessionStorage.getItem(key);
-            window.sessionStorage.removeItem(key);
-            if (cartMatchesCheckout(cartRef.current.items, snapshot))
-              cartRef.current.clear();
-          } catch {
-            // Confirm the payment even when browser storage is unavailable.
+    const verify = async () => {
+      for (
+        let attempt = 0;
+        attempt < 5 && !controller.signal.aborted;
+        attempt++
+      ) {
+        try {
+          const response = await fetch(
+            `/.netlify/functions/verify-checkout?session_id=${encodeURIComponent(sessionId)}`,
+            { signal: controller.signal },
+          );
+          const result = response.ok
+            ? ((await response.json()) as {
+                paid?: boolean;
+                orderNumber?: string;
+              })
+            : null;
+          if (controller.signal.aborted) return;
+          if (result?.paid) {
+            try {
+              const key = checkoutSnapshotKey(sessionId);
+              const snapshot = window.sessionStorage.getItem(key);
+              window.sessionStorage.removeItem(key);
+              window.sessionStorage.removeItem('gf_checkout_request');
+              if (cartMatchesCheckout(cartRef.current.items, snapshot))
+                cartRef.current.clear();
+            } catch {
+              /* Payment remains confirmed when browser storage is unavailable. */
+            }
+            setOrderNumber(result.orderNumber || '');
+            setStatus('verified');
+            return;
           }
-          setStatus('verified');
-        } else setStatus('pending');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus('pending');
-      });
+        } catch {
+          if (controller.signal.aborted) return;
+        }
+        if (attempt < 4)
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      if (!controller.signal.aborted) setStatus('pending');
+    };
+    void verify();
     return () => controller.abort();
   }, []);
 
@@ -74,6 +92,11 @@ export function StripeTestResult() {
                 ? copy.cart.stripeVerified
                 : copy.cart.stripePending}
           </output>
+          {orderNumber ? (
+            <p className="catalog-order-number">
+              {copy.cart.orderNumber}: {orderNumber}
+            </p>
+          ) : null}
           <Link className="button button-dark" href="/flower" prefetch={false}>
             {copy.cart.continue}
           </Link>

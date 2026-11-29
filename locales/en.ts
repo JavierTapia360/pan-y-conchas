@@ -266,6 +266,9 @@ export const en = {
     stripeCurrency: 'All amounts are charged in US dollars (USD).',
     stripeUnavailable:
       'Checkout is temporarily being prepared. Your cart is still saved.',
+    orderNumber: 'Your order number',
+    stripeDataNote:
+      'Your order and delivery details are stored privately to prepare and ship your order. Stripe processes your card.',
     stripeCandyDisclosure:
       'These products are guava candy with no THC, CBD, or other cannabinoids.',
     stripeTestNote:

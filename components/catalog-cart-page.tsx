@@ -34,11 +34,32 @@ export function CatalogCartPage() {
     setStripeBusy(true);
     setStripeError('');
     try {
+      const fingerprint = JSON.stringify({ items, language, totalCents });
+      let requestKey = crypto.randomUUID();
+      try {
+        const saved = JSON.parse(
+          window.sessionStorage.getItem('gf_checkout_request') || 'null',
+        );
+        if (
+          saved?.fingerprint === fingerprint &&
+          typeof saved.requestKey === 'string' &&
+          Date.now() - saved.createdAt < 30 * 60 * 1000
+        )
+          requestKey = saved.requestKey;
+        else
+          window.sessionStorage.setItem(
+            'gf_checkout_request',
+            JSON.stringify({ fingerprint, requestKey, createdAt: Date.now() }),
+          );
+      } catch {
+        /* Checkout remains usable without browser storage. */
+      }
       const response = await fetch('/.netlify/functions/create-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           language,
+          requestKey,
           items: items.map(({ slug, presentation, quantity }) => ({
             slug,
             presentation,
@@ -52,7 +73,22 @@ export function CatalogCartPage() {
         sessionId?: string;
         error?: string;
       };
-      if (!response.ok || !result.url) throw new Error(result.error);
+      if (!response.ok || !result.url) {
+        if (
+          [
+            'checkout_finished',
+            'checkout_request_changed',
+            'cart_changed',
+          ].includes(result.error || '')
+        ) {
+          try {
+            window.sessionStorage.removeItem('gf_checkout_request');
+          } catch {
+            // A fresh checkout remains available without browser storage.
+          }
+        }
+        throw new Error(result.error);
+      }
       const checkoutUrl = new URL(result.url);
       if (checkoutUrl.hostname !== 'checkout.stripe.com')
         throw new Error('invalid_checkout_url');
@@ -153,6 +189,7 @@ export function CatalogCartPage() {
               <p className="section-kicker">{copy.cart.stripeDetailsTitle}</p>
               <h2>{copy.cart.stripeDetailsHeading}</h2>
               <p>{copy.cart.stripeDetailsBody}</p>
+              <p>{copy.cart.stripeDataNote}</p>
               <p className="catalog-checkout-currency">
                 {copy.cart.stripeCurrency}
               </p>

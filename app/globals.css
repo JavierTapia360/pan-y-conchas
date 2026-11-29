@@ -7040,3 +7040,5 @@ html.gf-scroll-locked body {
     transition: none !important;
   }
 }
+
+.catalog-order-number { grid-column: 1 / -1; overflow-wrap: anywhere; font-family: monospace; }

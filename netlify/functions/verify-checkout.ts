@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { syncOrder } from '../orders';
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -19,12 +20,10 @@ export default async function verifyCheckout(request: Request) {
   try {
     const stripe = new Stripe(secretKey);
     const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const order = await syncOrder(session);
     return json({
-      paid:
-        !session.livemode &&
-        session.metadata?.source === 'cuatesfarmz' &&
-        session.status === 'complete' &&
-        session.payment_status === 'paid',
+      paid: order?.paid === true,
+      orderNumber: order?.id,
       status: session.status,
     });
   } catch {

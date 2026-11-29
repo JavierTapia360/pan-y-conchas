@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { quoteCheckout, type CheckoutItem } from '../../lib/checkout-quote';
+import { attachSession, prepareOrder, validateSessionOrder } from '../orders';
 import type { Language } from '../../lib/language';
 
 const json = (data: unknown, status = 200) =>
@@ -25,6 +26,7 @@ export default async function createCheckout(request: Request) {
     items?: CheckoutItem[];
     language?: Language;
     expectedTotalCents?: number;
+    requestKey?: string;
   };
   try {
     const text = await request.text();
@@ -36,6 +38,13 @@ export default async function createCheckout(request: Request) {
     return json({ error: 'invalid_request' }, 400);
   }
 
+  if (
+    typeof payload.requestKey !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      payload.requestKey,
+    )
+  )
+    return json({ error: 'invalid_request' }, 400);
   const language = payload.language === 'es' ? 'es' : 'en';
   let quote: ReturnType<typeof quoteCheckout>;
   try {
@@ -51,58 +60,75 @@ export default async function createCheckout(request: Request) {
 
   try {
     const stripe = new Stripe(secretKey);
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      allowed_payment_method_types: ['card'],
-      billing_address_collection: 'required',
-      adaptive_pricing: { enabled: false },
-      line_items: quote.lines.map((line) => ({
-        price_data: {
-          currency: 'usd',
-          unit_amount: line.unitPriceCents,
-          product_data: {
-            name: line.name,
-            description:
-              language === 'es'
-                ? 'Dulce de guayaba sin THC, CBD ni cannabinoides.'
-                : 'Guava candy with no THC, CBD, or cannabinoids.',
-          },
-        },
-        quantity: line.quantity,
-      })),
-      shipping_address_collection: { allowed_countries: ['MX', 'US'] },
-      phone_number_collection: { enabled: true },
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: 'fixed_amount',
-            fixed_amount: {
-              amount: quote.shippingCents,
-              currency: 'usd',
+    const order = await prepareOrder(payload.requestKey, quote, language);
+    if (order.stripe_session_id) {
+      const existing = await stripe.checkout.sessions.retrieve(
+        order.stripe_session_id,
+      );
+      validateSessionOrder(existing, order);
+      if (existing.status === 'open' && existing.url)
+        return json({ url: existing.url, sessionId: existing.id });
+      return json({ error: 'checkout_finished' }, 409);
+    }
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: 'payment',
+        allowed_payment_method_types: ['card'],
+        billing_address_collection: 'required',
+        adaptive_pricing: { enabled: false },
+        line_items: quote.lines.map((line) => ({
+          price_data: {
+            currency: 'usd',
+            unit_amount: line.unitPriceCents,
+            product_data: {
+              name: line.name,
+              description:
+                language === 'es'
+                  ? 'Dulce de guayaba sin THC, CBD ni cannabinoides.'
+                  : 'Guava candy with no THC, CBD, or cannabinoids.',
             },
-            display_name:
-              language === 'es'
-                ? quote.shippingCents === 0
-                  ? 'Envío gratis'
-                  : 'Envío estándar'
-                : quote.shippingCents === 0
-                  ? 'Free shipping'
-                  : 'Standard shipping',
           },
+          quantity: line.quantity,
+        })),
+        shipping_address_collection: { allowed_countries: ['MX', 'US'] },
+        phone_number_collection: { enabled: true },
+        shipping_options: [
+          {
+            shipping_rate_data: {
+              type: 'fixed_amount',
+              fixed_amount: {
+                amount: quote.shippingCents,
+                currency: 'usd',
+              },
+              display_name:
+                language === 'es'
+                  ? quote.shippingCents === 0
+                    ? 'Envío gratis'
+                    : 'Envío estándar'
+                  : quote.shippingCents === 0
+                    ? 'Free shipping'
+                    : 'Standard shipping',
+            },
+          },
+        ],
+        locale: language,
+        success_url: `${origin}/cart/complete?lang=${language}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/cart?lang=${language}`,
+        metadata: {
+          source: 'cuatesfarmz',
+          product_type: 'guava_candy',
+          fulfillment: 'database',
+          order_id: order.id,
         },
-      ],
-      locale: language,
-      success_url: `${origin}/cart/complete?lang=${language}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart?lang=${language}`,
-      metadata: {
-        source: 'cuatesfarmz',
-        product_type: 'guava_candy',
-        fulfillment: 'manual',
       },
-    });
+      { idempotencyKey: `cuates-order-${order.id}` },
+    );
     if (!session.url) return json({ error: 'checkout_unavailable' }, 502);
+    await attachSession(order.id, session.id);
     return json({ url: session.url, sessionId: session.id });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'checkout_request_changed')
+      return json({ error: 'checkout_request_changed' }, 409);
     return json({ error: 'checkout_unavailable' }, 502);
   }
 }

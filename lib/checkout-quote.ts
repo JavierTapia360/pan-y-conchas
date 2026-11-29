@@ -25,6 +25,12 @@ export type CheckoutQuote = {
     presentation: CatalogPresentation;
     quantity: number;
     unitPriceCents: number;
+    contents?: {
+      slug: string;
+      name: string;
+      presentation: ProductPresentation;
+      quantity: number;
+    }[];
   }[];
   subtotalCents: number;
   shippingCents: number;
@@ -104,6 +110,10 @@ export function quoteCheckout(
       presentation: 'bundle' as const,
       quantity: item.quantity,
       unitPriceCents: promotion.priceCents,
+      contents: promotion.components.map((component) => ({
+        ...component,
+        name: products.find((product) => product.slug === component.slug)!.name,
+      })),
     };
   });
 

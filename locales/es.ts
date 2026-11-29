@@ -271,6 +271,9 @@ export const es = {
       'Todos los importes se cobran en dólares estadounidenses (USD).',
     stripeUnavailable:
       'El pago está temporalmente en preparación. Tu carrito sigue guardado.',
+    orderNumber: 'Tu número de orden',
+    stripeDataNote:
+      'Los datos de tu pedido y entrega se guardan de forma privada para prepararlo y enviarlo. La tarjeta se procesa en Stripe.',
     stripeCandyDisclosure:
       'Estos productos son dulces de guayaba sin THC, CBD ni otros cannabinoides.',
     stripeTestNote:
@@ -290,8 +293,7 @@ export const es = {
     adjusted:
       'El inventario cambió. La cantidad se ajustó a {stock} disponibles.',
     pricePending: 'Precio pendiente de configuración',
-    boundary:
-      'Revisa el total en USD y continúa al pago seguro con Stripe.',
+    boundary: 'Revisa el total en USD y continúa al pago seguro con Stripe.',
     clearTitle: '¿Vaciar el carrito?',
     clearBody:
       'Se eliminarán todos los productos guardados en este dispositivo.',

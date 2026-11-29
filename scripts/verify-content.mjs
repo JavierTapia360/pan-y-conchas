@@ -108,5 +108,5 @@ if (
   process.exit(1);
 }
 console.log(
-  `Verified ${slugs.length} product slugs, definitive names, 7 videos, locale namespaces and static-only architecture.`,
+  `Verified ${slugs.length} product slugs, definitive names, 7 videos, locale namespaces and client/server credential boundary.`,
 );

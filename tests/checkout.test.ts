@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type Stripe from 'stripe';
+const orders = vi.hoisted(() => ({
+  prepareOrder: vi.fn(),
+  attachSession: vi.fn(),
+  syncOrder: vi.fn(),
+  validateSessionOrder: vi.fn(),
+}));
+vi.mock('@/netlify/orders', () => orders);
 const calls = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn() }));
 vi.mock('stripe', () => ({
   default: class {
@@ -13,12 +20,31 @@ function request(items: unknown, expectedTotalCents: number) {
   return new Request(`${origin}/.netlify/functions/create-checkout`, {
     method: 'POST',
     headers: { origin, 'content-type': 'application/json' },
-    body: JSON.stringify({ items, expectedTotalCents, language: 'es' }),
+    body: JSON.stringify({
+      items,
+      expectedTotalCents,
+      language: 'es',
+      requestKey: '7ba902b2-f82a-4f3c-88e7-ef70b2c87e02',
+    }),
   });
 }
 describe('Stripe test checkout', () => {
   beforeEach(() => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
+    Object.values(orders).forEach((mock) => mock.mockReset());
+    orders.prepareOrder.mockResolvedValue({
+      id: '7ba902b2-f82a-4f3c-88e7-ef70b2c87e02',
+      stripe_session_id: null,
+    });
+    orders.attachSession.mockResolvedValue(undefined);
+    orders.syncOrder.mockImplementation(async (session) => ({
+      id: 'order-fixture',
+      paid:
+        !session.livemode &&
+        session.metadata?.source === 'cuatesfarmz' &&
+        session.payment_status === 'paid' &&
+        session.status === 'complete',
+    }));
     calls.create.mockReset();
     calls.retrieve.mockReset();
     calls.create.mockResolvedValue({
@@ -84,6 +110,42 @@ describe('Stripe test checkout', () => {
         )
       ).status,
     ).toBe(400);
+  });
+  it('reuses an open checkout and rejects a finished session without creating another charge', async () => {
+    orders.prepareOrder.mockResolvedValue({
+      id: '7ba902b2-f82a-4f3c-88e7-ef70b2c87e02',
+      stripe_session_id: 'cs_test_existing',
+    });
+    const items = [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }];
+    calls.retrieve.mockResolvedValue({
+      id: 'cs_test_existing',
+      status: 'open',
+      url: 'https://checkout.stripe.com/c/pay/existing',
+    });
+    expect(
+      await (await createCheckout(request(items, 13699))).json(),
+    ).toMatchObject({
+      sessionId: 'cs_test_existing',
+    });
+    calls.retrieve.mockResolvedValue({ status: 'expired' });
+    expect(await (await createCheckout(request(items, 13699))).json()).toEqual({
+      error: 'checkout_finished',
+    });
+    expect(calls.create).not.toHaveBeenCalled();
+  });
+  it('does not confirm payment when the order cannot be saved', async () => {
+    calls.retrieve.mockResolvedValue({
+      status: 'complete',
+      payment_status: 'paid',
+    });
+    orders.syncOrder.mockRejectedValue(new Error('database unavailable'));
+    const response = await verifyCheckout(
+      new Request(
+        `${origin}/.netlify/functions/verify-checkout?session_id=cs_test_fixture12345`,
+      ),
+    );
+    expect(response.ok).toBe(false);
+    expect(await response.json()).not.toHaveProperty('paid', true);
   });
   it('confirms only a completed, paid session belonging to this storefront', async () => {
     const query = () =>
