@@ -5244,6 +5244,26 @@ body {
   font-size: 13px;
   line-height: 1.6;
 }
+.catalog-test-payment {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 22px;
+  border: 2px solid #111;
+}
+.catalog-test-payment p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.catalog-test-payment .button {
+  width: 100%;
+  margin-top: 4px;
+}
+.catalog-test-payment [role='alert'] {
+  color: #b40000;
+  font-weight: 700;
+}
 .catalog-demo-form {
   position: sticky;
   top: 100px;

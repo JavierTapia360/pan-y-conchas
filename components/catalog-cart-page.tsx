@@ -24,6 +24,8 @@ export function CatalogCartPage() {
     '' | 'house' | 'apartment'
   >('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [stripeBusy, setStripeBusy] = useState(false);
+  const [stripeError, setStripeError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const currency = new Intl.NumberFormat(
     language === 'es' ? 'es-US' : 'en-US',
@@ -105,6 +107,39 @@ export function CatalogCartPage() {
     else window.location.assign(url);
   }
 
+  async function startStripeTestCheckout() {
+    if (stripeBusy || lines.length === 0) return;
+    setStripeBusy(true);
+    setStripeError('');
+    try {
+      const response = await fetch('/.netlify/functions/create-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language,
+          items: items.map(({ slug, presentation, quantity }) => ({
+            slug,
+            presentation,
+            quantity,
+          })),
+          expectedTotalCents: totalCents,
+        }),
+      });
+      const result = (await response.json()) as {
+        url?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.url) throw new Error(result.error);
+      const checkoutUrl = new URL(result.url);
+      if (checkoutUrl.hostname !== 'checkout.stripe.com')
+        throw new Error('invalid_checkout_url');
+      window.location.assign(checkoutUrl.href);
+    } catch {
+      setStripeError(copy.cart.stripeError);
+      setStripeBusy(false);
+    }
+  }
+
   return (
     <>
       <SiteHeader />
@@ -176,6 +211,23 @@ export function CatalogCartPage() {
                   {currency.format(totalCents / 100)}
                 </strong>
               </div>
+              {process.env.NEXT_PUBLIC_STRIPE_TEST_ENABLED === 'true' ? (
+                <div className="catalog-test-payment">
+                  <p>{copy.cart.stripeCandyDisclosure}</p>
+                  <p>{copy.cart.stripeTestNote}</p>
+                  <button
+                    className="button button-red"
+                    type="button"
+                    disabled={stripeBusy}
+                    onClick={startStripeTestCheckout}
+                  >
+                    {stripeBusy
+                      ? copy.cart.stripeLoading
+                      : copy.cart.stripeTestPay}
+                  </button>
+                  {stripeError ? <p role="alert">{stripeError}</p> : null}
+                </div>
+              ) : null}
             </section>
 
             <form

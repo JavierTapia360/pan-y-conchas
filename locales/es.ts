@@ -262,6 +262,17 @@ export const es = {
     demoReview: 'Revisar datos',
     demoReviewed: 'Datos revisados en esta pantalla.',
     requestOrder: 'Solicitar pedido',
+    stripeCandyDisclosure:
+      'Estos productos son dulces de guayaba sin THC, CBD ni otros cannabinoides.',
+    stripeTestNote:
+      'Prueba de pago: Stripe solicitará la dirección de entrega. No se realizará ningún cargo real.',
+    stripeTestPay: 'Probar pago con Stripe',
+    stripeLoading: 'Abriendo Stripe…',
+    stripeError:
+      'No se pudo abrir el pago de prueba. Revisa el carrito o inténtalo de nuevo.',
+    stripeVerified: 'Pago de prueba confirmado en Stripe.',
+    stripePending: 'El pago de prueba todavía no está confirmado.',
+    stripeChecking: 'Verificando el pago de prueba…',
     telegramReady:
       'Telegram se abrirá con tu pedido y datos de entrega listos para enviar. Revisa el mensaje antes de enviarlo.',
     continue: 'Seguir comprando',

@@ -1,0 +1,131 @@
+import {
+  getCatalogPresentationLabel,
+  isPromotionComponentsAvailable,
+  type CatalogPresentation,
+} from '@/data/catalog-cart';
+import {
+  products,
+  productPresentationOrder,
+  type ProductPresentation,
+} from '@/data/products';
+import { promotions } from '@/data/promotion';
+import { calculateShippingCents } from '@/lib/shipping';
+import type { Language } from '@/lib/language';
+
+export type CheckoutItem = {
+  slug: string;
+  presentation: CatalogPresentation;
+  quantity: number;
+};
+
+export type CheckoutQuote = {
+  lines: {
+    slug: string;
+    name: string;
+    presentation: CatalogPresentation;
+    quantity: number;
+    unitPriceCents: number;
+  }[];
+  subtotalCents: number;
+  shippingCents: number;
+  totalCents: number;
+};
+
+export function quoteCheckout(
+  items: readonly CheckoutItem[],
+  language: Language,
+): CheckoutQuote {
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50)
+    throw new Error('invalid_cart');
+
+  const seen = new Set<string>();
+  const demand = new Map<string, number>();
+  const lines = items.map((item) => {
+    if (
+      !item ||
+      typeof item.slug !== 'string' ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 99
+    )
+      throw new Error('invalid_cart');
+
+    const key = `${item.slug}:${item.presentation}`;
+    if (seen.has(key)) throw new Error('invalid_cart');
+    seen.add(key);
+
+    const product = products.find((entry) => entry.slug === item.slug);
+    if (product) {
+      if (
+        product.hidden ||
+        !product.available ||
+        !productPresentationOrder.includes(
+          item.presentation as ProductPresentation,
+        )
+      )
+        throw new Error('unavailable_item');
+      const presentation = item.presentation as ProductPresentation;
+      const unitPriceCents = product.prices[presentation];
+      if (
+        unitPriceCents == null ||
+        product.stocks[presentation] < item.quantity
+      )
+        throw new Error('unavailable_item');
+      demand.set(key, (demand.get(key) || 0) + item.quantity);
+      return {
+        slug: product.slug,
+        name: `${product.name} · ${getCatalogPresentationLabel(presentation, language)}`,
+        presentation,
+        quantity: item.quantity,
+        unitPriceCents,
+      };
+    }
+
+    const promotion = promotions.find((entry) => entry.slug === item.slug);
+    if (
+      !promotion ||
+      item.presentation !== 'bundle' ||
+      !promotion.active ||
+      !promotion.available ||
+      promotion.hidden ||
+      !isPromotionComponentsAvailable(promotion, products)
+    )
+      throw new Error('unavailable_item');
+    for (const component of promotion.components) {
+      const componentKey = `${component.slug}:${component.presentation}`;
+      demand.set(
+        componentKey,
+        (demand.get(componentKey) || 0) + component.quantity * item.quantity,
+      );
+    }
+    return {
+      slug: promotion.slug,
+      name: promotion.names[language],
+      presentation: 'bundle' as const,
+      quantity: item.quantity,
+      unitPriceCents: promotion.priceCents,
+    };
+  });
+
+  for (const [key, quantity] of demand) {
+    const [slug, presentation] = key.split(':');
+    const product = products.find((entry) => entry.slug === slug);
+    if (
+      !product ||
+      product.stocks[presentation as ProductPresentation] < quantity
+    )
+      throw new Error('unavailable_item');
+  }
+
+  const subtotalCents = lines.reduce(
+    (sum, line) => sum + line.unitPriceCents * line.quantity,
+    0,
+  );
+  const shippingCents = calculateShippingCents(lines);
+  return {
+    lines,
+    subtotalCents,
+    shippingCents,
+    totalCents: subtotalCents + shippingCents,
+  };
+}

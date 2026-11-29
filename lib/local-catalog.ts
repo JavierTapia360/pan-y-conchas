@@ -45,11 +45,10 @@ export function normalizeLocalProduct(
     typeof fallback.updatedAt === 'string' &&
     typeof candidate.updatedAt === 'string' &&
     Date.parse(candidate.updatedAt) > Date.parse(fallback.updatedAt);
-  const isNewSoldOutDefault =
+  const isNewStockDefault =
     typeof fallback.updatedAt === 'string' &&
-    !hasAvailablePresentation(fallback.stocks) &&
     !hasNewerStockEdit;
-  const candidateStocks = isFormerFrostedFuelDefault || isNewSoldOutDefault
+  const candidateStocks = isFormerFrostedFuelDefault || isNewStockDefault
     ? fallback.stocks
     : candidate.stocks;
   const retiredPriceSets: Record<string, Product['prices']> = {

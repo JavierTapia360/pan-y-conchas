@@ -27,6 +27,7 @@ import { promotionDefaults, promotions } from '@/data/promotion';
 import { normalizePromotion } from '@/lib/local-promotion';
 import { calculateShippingCents } from '@/lib/shipping';
 import { shouldShowPromotion } from '@/lib/promotion-visibility';
+import { quoteCheckout } from '@/lib/checkout-quote';
 
 describe('core rules', () => {
   it('keeps the official promotion fixed in integer cents', () => {
@@ -449,30 +450,79 @@ describe('core rules', () => {
       { slug: 'cereal-milk', presentation: 'oz', quantity: 10 },
     ]);
   });
-  it('keeps JELLY DONUT and MAC 1 sold out across saved catalog and cart data', () => {
+  it('restores JELLY DONUT and MAC 1 after older local stock snapshots', () => {
     for (const slug of ['jelly-donut', 'mac-1']) {
       const fallback = products.find((product) => product.slug === slug)!;
       const normalized = normalizeLocalProduct(
         {
           ...fallback,
-          stocks: { halfOz: 4, oz: 4, qp: 4 },
-          available: true,
-          updatedAt: '2026-11-10T00:00:00.000Z',
+          stocks: { halfOz: 0, oz: 0, qp: 0 },
+          available: false,
+          updatedAt: '2026-11-24T23:48:05.000Z',
         },
         fallback,
       );
-      expect(normalized.stocks).toEqual({ halfOz: 0, oz: 0, qp: 0 });
-      expect(normalized.available).toBe(false);
+      expect(normalized.stocks).toEqual(fallback.stocks);
+      expect(normalized.available).toBe(true);
       expect(
         reconcileCartItems(
           [{ slug, presentation: 'oz', quantity: 1 }],
           products,
         ).items,
-      ).toEqual([]);
+      ).toEqual([{ slug, presentation: 'oz', quantity: 1 }]);
     }
+    expect(isPromotionComponentsAvailable(promotions[2], products)).toBe(true);
+  });
+
+  it('quotes checkout totals from catalog data and enforces combined stock', () => {
     expect(
-      isPromotionComponentsAvailable(promotions[2], products),
-    ).toBe(false);
+      quoteCheckout(
+        [
+          {
+            slug: 'cereal-bubblegum-promo',
+            presentation: 'bundle',
+            quantity: 1,
+          },
+        ],
+        'en',
+      ),
+    ).toMatchObject({
+      subtotalCents: 14434,
+      shippingCents: 0,
+      totalCents: 14434,
+    });
+    expect(
+      quoteCheckout(
+        [
+          { slug: 'mac-1', presentation: 'oz', quantity: 1 },
+          {
+            slug: 'cereal-bubblegum-promo',
+            presentation: 'bundle',
+            quantity: 1,
+          },
+        ],
+        'es',
+      ).totalCents,
+    ).toBe(14434 + 11999 + 1700);
+    expect(() =>
+      quoteCheckout(
+        [
+          {
+            slug: 'cereal-bubblegum-promo',
+            presentation: 'bundle',
+            quantity: 10,
+          },
+          { slug: 'cereal-milk', presentation: 'oz', quantity: 1 },
+        ],
+        'en',
+      ),
+    ).toThrow('unavailable_item');
+    expect(() =>
+      quoteCheckout(
+        [{ slug: 'frosted-fuel', presentation: 'oz', quantity: 1 }],
+        'en',
+      ),
+    ).toThrow('unavailable_item');
   });
   it('updates an untouched local SKITTLES name without changing its stable slug', () => {
     const fallback = products.find((product) => product.slug === 'skittles')!;

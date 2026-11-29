@@ -4,7 +4,7 @@ Premium bilingual static catalog with a browser-only cart and local editing pane
 
 ## Stack
 
-Vinext/Next.js App Router, React 19, TypeScript, Motion and Zod. The project has no backend, database, remote API, checkout, payments, orders or shipping.
+Vinext/Next.js App Router, React 19, TypeScript, Motion, Zod and optional Netlify Functions for Stripe test Checkout. There is no shared database or production payment flow.
 
 ## Run locally
 
@@ -33,7 +33,13 @@ Vinext/Next.js App Router, React 19, TypeScript, Motion and Zod. The project has
 
 `CatalogProvider` overlays valid browser-local edits stored under `gf_catalog_local_v1`. Every storefront surface reads that same catalog context. `/admin` edits only this browser; it never claims to publish globally.
 
-The Flower cart is stored under `gf_cart_v1`. It validates every line against current local stock, never changes inventory and ends at the in-browser order summary. Contact, newsletter and consented analytics are also local-only.
+The Flower cart is stored under `gf_cart_v1`. It validates every line against current local stock and never changes inventory. Its existing Telegram order request remains available. An optional Stripe test Checkout creates a session from the checked-in catalog and verifies the returned session before clearing the cart. It does not reserve inventory or fulfill orders. Contact, newsletter and consented analytics remain local-only.
+
+## Stripe test Checkout
+
+Netlify builds `netlify/functions/` as server functions. Set `STRIPE_SECRET_KEY` to the **test** secret key for the intended Stripe account in the Netlify site's environment settings; do not place it in the repository or a public variable. Set `NEXT_PUBLIC_STRIPE_TEST_ENABLED=true` for the build to display the test payment button. The functions reject live keys. Keep the flag off in the public build until the test flow and Stripe account eligibility are confirmed. Test sessions collect shipping details in Stripe, but fulfillment is manual. No webhook, stock reservation or live charge is configured.
+
+For local end-to-end testing, use Netlify Dev so `/.netlify/functions/` is available; `vinext dev` by itself serves the storefront but not the payment functions.
 
 Original media remains under `public/assets/`. Each Flower variety uses its own official HD video. WAX has no video.
 

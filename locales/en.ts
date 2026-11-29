@@ -259,6 +259,17 @@ export const en = {
     demoReview: 'Review details',
     demoReviewed: 'Details reviewed on this screen.',
     requestOrder: 'Request order',
+    stripeCandyDisclosure:
+      'These products are guava candy with no THC, CBD, or other cannabinoids.',
+    stripeTestNote:
+      'Test payment: Stripe will collect the shipping address. No real charge will be made.',
+    stripeTestPay: 'Test payment with Stripe',
+    stripeLoading: 'Opening Stripe…',
+    stripeError:
+      'Could not open test checkout. Review your cart or try again.',
+    stripeVerified: 'Test payment confirmed by Stripe.',
+    stripePending: 'The test payment has not been confirmed yet.',
+    stripeChecking: 'Checking the test payment…',
     telegramReady:
       'Telegram will open with your order and delivery details ready to send. Review the message before sending it.',
     continue: 'Continue shopping',
