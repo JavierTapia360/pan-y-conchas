@@ -149,7 +149,7 @@ export const en = {
       },
       {
         q: 'Can I place an order here?',
-        a: 'The website processes no payments or stored orders. You can review the cart here and explicitly hand an order request off to the official Telegram chat.',
+        a: 'Review your cart and continue to Stripe to enter delivery details and pay in USD. If checkout is still in test mode, this is clearly indicated before you continue.',
       },
       {
         q: 'Can I change the website language?',
@@ -259,14 +259,20 @@ export const en = {
     demoReview: 'Review details',
     demoReviewed: 'Details reviewed on this screen.',
     requestOrder: 'Request order',
+    stripeDetailsTitle: 'Delivery and payment',
+    stripeDetailsHeading: 'Complete your order',
+    stripeDetailsBody:
+      'Enter your name, email, phone and full delivery address in Stripe, including apartment or building. Then review the total and pay.',
+    stripeCurrency: 'All amounts are charged in US dollars (USD).',
+    stripeUnavailable:
+      'Checkout is temporarily being prepared. Your cart is still saved.',
     stripeCandyDisclosure:
       'These products are guava candy with no THC, CBD, or other cannabinoids.',
     stripeTestNote:
       'Test payment: Stripe will collect the shipping address. No real charge will be made.',
     stripeTestPay: 'Test payment with Stripe',
     stripeLoading: 'Opening Stripe…',
-    stripeError:
-      'Could not open test checkout. Review your cart or try again.',
+    stripeError: 'Could not open test checkout. Review your cart or try again.',
     stripeVerified: 'Test payment confirmed by Stripe.',
     stripePending: 'The test payment has not been confirmed yet.',
     stripeChecking: 'Checking the test payment…',
@@ -278,7 +284,7 @@ export const en = {
     adjusted: 'Inventory changed. Quantity adjusted to {stock} available.',
     pricePending: 'Price pending configuration',
     boundary:
-      'No payment, reservation or order is created on this site. An order request can be handed off to Telegram.',
+      'Review the total in USD and continue to secure checkout with Stripe.',
     clearTitle: 'Clear your cart?',
     clearBody: 'All products saved on this device will be removed.',
     clearConfirm: 'Yes, clear it',

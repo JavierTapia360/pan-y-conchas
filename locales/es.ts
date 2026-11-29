@@ -8,7 +8,8 @@ export const es = {
     menu: 'Abrir menú',
     close: 'Cerrar menú',
   },
-  announcement: 'Envío estándar $17 · Todas las promociones tienen envío gratis',
+  announcement:
+    'Envío estándar $17 · Todas las promociones tienen envío gratis',
   language: {
     label: 'Idioma',
     select: 'Seleccionar idioma',
@@ -151,7 +152,7 @@ export const es = {
       },
       {
         q: '¿Puedo hacer un pedido aquí?',
-        a: 'La web no procesa pagos ni guarda pedidos. Puedes revisar el carrito aquí y transferir explícitamente una solicitud al Telegram oficial.',
+        a: 'Revisa tu carrito y continúa a Stripe para ingresar tus datos de entrega y pagar en USD. Si el pago aún está en pruebas, se indicará claramente antes de continuar.',
       },
       {
         q: '¿Puedo cambiar el idioma?',
@@ -262,6 +263,14 @@ export const es = {
     demoReview: 'Revisar datos',
     demoReviewed: 'Datos revisados en esta pantalla.',
     requestOrder: 'Solicitar pedido',
+    stripeDetailsTitle: 'Entrega y pago',
+    stripeDetailsHeading: 'Completa tu pedido',
+    stripeDetailsBody:
+      'En Stripe ingresarás tu nombre, correo, teléfono y dirección completa, incluyendo departamento o edificio. Después podrás revisar el importe y pagar.',
+    stripeCurrency:
+      'Todos los importes se cobran en dólares estadounidenses (USD).',
+    stripeUnavailable:
+      'El pago está temporalmente en preparación. Tu carrito sigue guardado.',
     stripeCandyDisclosure:
       'Estos productos son dulces de guayaba sin THC, CBD ni otros cannabinoides.',
     stripeTestNote:
@@ -282,7 +291,7 @@ export const es = {
       'El inventario cambió. La cantidad se ajustó a {stock} disponibles.',
     pricePending: 'Precio pendiente de configuración',
     boundary:
-      'Esta web no crea pagos, reservas ni pedidos. La solicitud puede transferirse a Telegram.',
+      'Revisa el total en USD y continúa al pago seguro con Stripe.',
     clearTitle: '¿Vaciar el carrito?',
     clearBody:
       'Se eliminarán todos los productos guardados en este dispositivo.',

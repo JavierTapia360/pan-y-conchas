@@ -20,7 +20,11 @@ export default async function verifyCheckout(request: Request) {
     const stripe = new Stripe(secretKey);
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     return json({
-      paid: !session.livemode && session.payment_status === 'paid',
+      paid:
+        !session.livemode &&
+        session.metadata?.source === 'cuatesfarmz' &&
+        session.status === 'complete' &&
+        session.payment_status === 'paid',
       status: session.status,
     });
   } catch {

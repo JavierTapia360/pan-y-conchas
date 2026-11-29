@@ -53,6 +53,9 @@ export default async function createCheckout(request: Request) {
     const stripe = new Stripe(secretKey);
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      allowed_payment_method_types: ['card'],
+      billing_address_collection: 'required',
+      adaptive_pricing: { enabled: false },
       line_items: quote.lines.map((line) => ({
         price_data: {
           currency: 'usd',
@@ -89,8 +92,8 @@ export default async function createCheckout(request: Request) {
         },
       ],
       locale: language,
-      success_url: `${origin}/cart/complete?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
+      success_url: `${origin}/cart/complete?lang=${language}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/cart?lang=${language}`,
       metadata: {
         source: 'cuatesfarmz',
         product_type: 'guava_candy',

@@ -33,7 +33,7 @@ Vinext/Next.js App Router, React 19, TypeScript, Motion, Zod and optional Netlif
 
 `CatalogProvider` overlays valid browser-local edits stored under `gf_catalog_local_v1`. Every storefront surface reads that same catalog context. `/admin` edits only this browser; it never claims to publish globally.
 
-The Flower cart is stored under `gf_cart_v1`. It validates every line against current local stock and never changes inventory. Its existing Telegram order request remains available. An optional Stripe test Checkout creates a session from the checked-in catalog and verifies the returned session before clearing the cart. It does not reserve inventory or fulfill orders. Contact, newsletter and consented analytics remain local-only.
+The Flower cart is stored under `gf_cart_v1`. It validates every line against current local stock and never changes inventory. The cart now continues to hosted Stripe Checkout, where delivery and payment details are collected together. An optional Stripe test Checkout creates a session from the checked-in catalog and verifies the returned session before clearing the cart. It does not reserve inventory or fulfill orders. Contact, newsletter and consented analytics remain local-only.
 
 ## Stripe test Checkout
 

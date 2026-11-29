@@ -5251,6 +5251,23 @@ body {
   padding: 22px;
   border: 2px solid #111;
 }
+.catalog-checkout-panel {
+  position: sticky;
+  top: 100px;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 38px);
+  background: #f5f4f0;
+}
+.catalog-checkout-panel h2 {
+  font-size: clamp(2rem, 3vw, 3.5rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.catalog-checkout-panel p { line-height: 1.6; }
+.catalog-checkout-currency { font-weight: 700; }
+@media (max-width: 900px) {
+  .catalog-checkout-panel { position: static; }
+}
 .catalog-test-payment p {
   margin: 0;
   font-size: 1rem;
