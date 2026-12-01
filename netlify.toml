@@ -7,6 +7,9 @@
 
 [build.environment]
   NODE_VERSION = "22.13.0"
+  # This legacy principal label is a public identifier, not an authentication
+  # secret. Password hashes, database URLs and Stripe keys remain scanned.
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_LOGIN_NAME"
 
 [build.processing.html]
   pretty_urls = true
