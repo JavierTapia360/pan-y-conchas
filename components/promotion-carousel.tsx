@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
@@ -154,10 +154,9 @@ export function PromotionCarousel() {
             }}
           >
             <span className="home-promotion-art">
-              <Image
-                src={promotion.image}
+              <PromotionArtwork
+                promotion={promotion}
                 alt={`${promotion.names[language]}: ${promotion.descriptions[language]}`}
-                fill
                 sizes="(max-width: 700px) 88vw, (max-width: 1200px) 58vw, 44vw"
               />
             </span>

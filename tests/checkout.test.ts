@@ -13,9 +13,24 @@ vi.mock('stripe', () => ({
     checkout = { sessions: calls };
   },
 }));
+vi.mock('@/netlify/commerce-catalog', async () => ({
+  loadCommerceCatalog: async () =>
+    (await import('@/lib/catalog-settings')).defaultCommerceCatalog(),
+}));
 import createCheckout from '@/netlify/functions/create-checkout';
 import verifyCheckout from '@/netlify/functions/verify-checkout';
 const origin = 'https://checkout.example';
+const delivery = {
+  name: 'QA Recipient',
+  email: 'qa@example.com',
+  phone: '+14155550100',
+  country: 'US',
+  line1: 'Prueba 123',
+  line2: 'Depto 4',
+  city: 'San Francisco',
+  state: 'CA',
+  postalCode: '94105',
+};
 function request(items: unknown, expectedTotalCents: number) {
   return new Request(`${origin}/.netlify/functions/create-checkout`, {
     method: 'POST',
@@ -24,6 +39,7 @@ function request(items: unknown, expectedTotalCents: number) {
       items,
       expectedTotalCents,
       language: 'es',
+      delivery,
       requestKey: '7ba902b2-f82a-4f3c-88e7-ef70b2c87e02',
     }),
   });
@@ -52,7 +68,36 @@ describe('Stripe test checkout', () => {
     });
   });
   afterEach(() => vi.unstubAllEnvs());
-  it('creates a USD card checkout with required delivery details and free promotion shipping', async () => {
+  it('charges exactly $65 USD for Test Run and sends four explicit 3.5 g portions to the order backend', async () => {
+    const response = await createCheckout(
+      request(
+        [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
+        6500,
+      ),
+    );
+    expect(response.status).toBe(200);
+    const params = calls.create.mock
+      .calls[0][0] as Stripe.Checkout.SessionCreateParams;
+    expect(
+      params.line_items?.map((line) => line.price_data?.unit_amount),
+    ).toEqual([6500, 0]);
+    expect(params.line_items?.[0].price_data?.currency).toBe('usd');
+    const quote = orders.prepareOrder.mock.calls[0][1];
+    expect(quote).toMatchObject({
+      subtotalCents: 6500,
+      shippingCents: 0,
+      totalCents: 6500,
+    });
+    expect(quote.lines[0].contents).toHaveLength(4);
+    expect(
+      quote.lines[0].contents.every(
+        (component: { presentation: string }) =>
+          component.presentation === 'sample3_5g',
+      ),
+    ).toBe(true);
+    expect(params.shipping_address_collection).toBeUndefined();
+  });
+  it('creates a payment-only USD checkout after saving delivery, with free promotion shipping', async () => {
     const response = await createCheckout(
       request(
         [
@@ -72,24 +117,80 @@ describe('Stripe test checkout', () => {
       currency: 'usd',
       unit_amount: 14434,
     });
-    expect(
-      params.shipping_options?.[0].shipping_rate_data?.fixed_amount,
-    ).toEqual({ amount: 0, currency: 'usd' });
-    expect(params.shipping_address_collection?.allowed_countries).toEqual([
-      'MX',
-      'US',
-    ]);
-    expect(params.phone_number_collection?.enabled).toBe(true);
+    expect(params.shipping_options).toBeUndefined();
+    expect(params.line_items?.at(-1)?.price_data).toMatchObject({
+      unit_amount: 0,
+      product_data: { name: 'Envío gratis' },
+    });
+    expect(params.shipping_address_collection).toBeUndefined();
+    expect(params.phone_number_collection).toBeUndefined();
+    expect(params.customer_email).toBe(delivery.email);
+    expect(params.payment_intent_data?.shipping).toMatchObject({
+      name: delivery.name,
+      phone: delivery.phone,
+      address: { country: 'US', line2: 'Depto 4', postal_code: '94105' },
+    });
+    expect(orders.prepareOrder).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Object),
+      'es',
+      delivery,
+    );
     expect(params.adaptive_pricing?.enabled).toBe(false);
     expect(params.allowed_payment_method_types).toEqual(['card']);
-    expect(params.cancel_url).toBe(`${origin}/cart?lang=es`);
+    expect(params.cancel_url).toBe(`${origin}/cart?step=delivery&lang=es`);
+  });
+  it('rejects missing delivery before creating an order or Stripe session', async () => {
+    const valid = request(
+      [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }],
+      13699,
+    );
+    const payload = (await valid.json()) as Record<string, unknown>;
+    delete payload.delivery;
+    const response = await createCheckout(
+      new Request(valid.url, {
+        method: 'POST',
+        headers: valid.headers,
+        body: JSON.stringify(payload),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_delivery' });
+    expect(orders.prepareOrder).not.toHaveBeenCalled();
+    expect(calls.create).not.toHaveBeenCalled();
+  });
+  it('rejects non-US destinations and invalid states before saving orders', async () => {
+    for (const patch of [
+      { country: 'MX' },
+      { state: 'CDMX' },
+      { postalCode: '1234' },
+    ]) {
+      const valid = request(
+        [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }],
+        13699,
+      );
+      const payload = (await valid.json()) as Record<string, unknown>;
+      const response = await createCheckout(
+        new Request(valid.url, {
+          method: 'POST',
+          headers: valid.headers,
+          body: JSON.stringify({
+            ...payload,
+            delivery: { ...delivery, ...patch },
+          }),
+        }),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'invalid_delivery' });
+    }
+    expect(orders.prepareOrder).not.toHaveBeenCalled();
+    expect(calls.create).not.toHaveBeenCalled();
   });
   it('charges standard shipping once and rejects changed totals before calling Stripe', async () => {
     const items = [{ slug: 'mac-1', presentation: 'oz', quantity: 2 }];
     expect((await createCheckout(request(items, 25698))).status).toBe(200);
     expect(
-      calls.create.mock.calls[0][0].shipping_options[0].shipping_rate_data
-        .fixed_amount.amount,
+      calls.create.mock.calls[0][0].line_items.at(-1).price_data.unit_amount,
     ).toBe(1700);
     calls.create.mockClear();
     expect((await createCheckout(request(items, 1))).status).toBe(409);

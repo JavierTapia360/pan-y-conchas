@@ -6,6 +6,8 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { useCatalogCart } from '@/components/catalog-cart-provider';
 import { useLanguage } from '@/components/language-context';
+import { deliveryDraftKey } from '@/lib/checkout-delivery';
+import { CheckoutSteps } from '@/components/checkout-steps';
 import {
   cartMatchesCheckout,
   checkoutSnapshotKey,
@@ -56,9 +58,11 @@ export function StripeTestResult() {
               const key = checkoutSnapshotKey(sessionId);
               const snapshot = window.sessionStorage.getItem(key);
               window.sessionStorage.removeItem(key);
-              window.sessionStorage.removeItem('gf_checkout_request');
-              if (cartMatchesCheckout(cartRef.current.items, snapshot))
+              if (cartMatchesCheckout(cartRef.current.items, snapshot)) {
+                window.sessionStorage.removeItem('gf_checkout_request');
+                window.sessionStorage.removeItem(deliveryDraftKey);
                 cartRef.current.clear();
+              }
             } catch {
               /* Payment remains confirmed when browser storage is unavailable. */
             }
@@ -82,6 +86,7 @@ export function StripeTestResult() {
     <>
       <SiteHeader />
       <main className="catalog-summary-page">
+        <CheckoutSteps current={3} />
         <header>
           <p className="section-kicker">CUATESFARMZ / STRIPE TEST</p>
           <h1>{copy.cart.summary}</h1>

@@ -3,6 +3,10 @@ import type Stripe from 'stripe';
 import type { CheckoutQuote } from '../lib/checkout-quote';
 import type { Language } from '../lib/language';
 import { database, transaction } from './database';
+import {
+  deliveryAddress,
+  type CheckoutDelivery,
+} from '../lib/checkout-delivery';
 export type StoredOrder = {
   id: string;
   quote_hash: string;
@@ -12,14 +16,27 @@ export type StoredOrder = {
   subtotal_cents: number;
   shipping_cents: number;
   mode: string;
+  customer_name?: string | null;
+  customer_email?: string | null;
+  customer_phone?: string | null;
+  shipping_name?: string | null;
+  shipping_address?: Stripe.Address | null;
 };
 export async function prepareOrder(
   requestKey: string,
   quote: CheckoutQuote,
   language: Language,
+  delivery?: CheckoutDelivery,
 ) {
   const hash = createHash('sha256')
-    .update(JSON.stringify({ quote, language, mode: 'test' }))
+    .update(
+      JSON.stringify({
+        quote,
+        language,
+        mode: 'test',
+        ...(delivery ? { delivery } : {}),
+      }),
+    )
     .digest('hex');
   return transaction(async (client) => {
     const inserted = await client.query<StoredOrder>(
@@ -45,6 +62,18 @@ export async function prepareOrder(
     if (!order || order.quote_hash !== hash)
       throw new Error('checkout_request_changed');
     if (inserted.rowCount) {
+      if (delivery) {
+        await client.query(
+          `update cuates_commerce.orders set customer_name=$2,customer_email=$3,customer_phone=$4,shipping_name=$2,shipping_address=$5 where id=$1`,
+          [
+            order.id,
+            delivery.name,
+            delivery.email,
+            delivery.phone,
+            JSON.stringify(deliveryAddress(delivery)),
+          ],
+        );
+      }
       for (const [index, line] of quote.lines.entries())
         await client.query(
           `insert into cuates_commerce.order_items(order_id,line_number,product_slug,product_name,presentation,quantity,unit_price_cents,contents) values($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -74,6 +103,7 @@ export function validateSessionOrder(
   session: Stripe.Checkout.Session,
   order: StoredOrder,
 ) {
+  const feeIsLineItem = session.metadata?.delivery_flow === 'address_first_v1';
   if (
     session.metadata?.source !== 'cuatesfarmz' ||
     session.metadata?.order_id !== order.id ||
@@ -81,8 +111,10 @@ export function validateSessionOrder(
     order.mode !== 'test' ||
     session.currency !== 'usd' ||
     session.amount_total !== order.total_cents ||
-    session.amount_subtotal !== order.subtotal_cents ||
-    session.total_details?.amount_shipping !== order.shipping_cents ||
+    session.amount_subtotal !==
+      (feeIsLineItem ? order.total_cents : order.subtotal_cents) ||
+    session.total_details?.amount_shipping !==
+      (feeIsLineItem ? 0 : order.shipping_cents) ||
     (order.stripe_session_id && order.stripe_session_id !== session.id)
   )
     throw new Error('session_order_mismatch');
@@ -114,14 +146,18 @@ export async function syncOrder(
     }
     const paid =
       session.status === 'complete' && session.payment_status === 'paid';
-    const shipping = session.collected_information?.shipping_details;
+    // New checkouts collect delivery before payment. Older sessions still carry it in Stripe.
+    const shipping =
+      order.shipping_name && order.shipping_address
+        ? { name: order.shipping_name, address: order.shipping_address }
+        : session.collected_information?.shipping_details;
     const customer = session.customer_details;
     if (paid) {
       if (
         !shipping?.name ||
         !shipping.address?.line1 ||
         !shipping.address.country ||
-        !customer?.email
+        !(order.customer_email || customer?.email)
       )
         throw new Error('delivery_details_missing');
       await client.query(
@@ -132,12 +168,12 @@ export async function syncOrder(
           typeof session.payment_intent === 'string'
             ? session.payment_intent
             : session.payment_intent?.id,
-          customer.name,
-          customer.email,
-          customer.phone,
+          order.customer_name || customer?.name,
+          order.customer_email || customer?.email,
+          order.customer_phone || customer?.phone,
           shipping.name,
           JSON.stringify(shipping.address),
-          JSON.stringify(customer.address),
+          JSON.stringify(customer?.address || null),
         ],
       );
     } else if (session.status === 'expired' && order.status !== 'paid')

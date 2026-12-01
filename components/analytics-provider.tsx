@@ -24,9 +24,11 @@ export function AnalyticsProvider() {
     queueMicrotask(() => setChoice(saved));
   }, []);
   useEffect(() => {
-    if (choice === 'accepted') track('page_view', { language });
+    if (!pathname.startsWith('/cf-control-') && choice === 'accepted')
+      track('page_view', { language });
   }, [pathname, language, choice]);
-  if (!FEATURES.analytics || choice) return null;
+  if (!FEATURES.analytics || choice || pathname.startsWith('/cf-control-'))
+    return null;
   const decide = (next: Exclude<Choice, null>) => {
     try {
       window.localStorage.setItem(ANALYTICS_CONSENT_KEY, next);

@@ -30,6 +30,12 @@ export default defineConfig(async () => {
       // rejection and overlay. Browser errors remain visible in DevTools and
       // the regular Vite error overlay stays enabled.
       forwardConsole: false,
+      proxy: {
+        '/.netlify/functions': {
+          target: 'http://127.0.0.1:33003',
+          changeOrigin: false,
+        },
+      },
       ...(isCodexSeatbeltSandbox
         ? { watch: { useFsEvents: false, usePolling: true } }
         : {}),

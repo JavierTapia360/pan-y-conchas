@@ -11,6 +11,7 @@ import { useLanguage } from '@/components/language-context';
 import { assets } from '@/data/assets';
 import { useCatalog } from '@/hooks/use-catalog';
 import { PromotionCarousel } from '@/components/promotion-carousel';
+import { HolidayWelcome, HolidaySprinkle } from '@/components/holiday-details';
 
 export default function Home() {
   const { copy } = useLanguage();
@@ -71,6 +72,7 @@ export default function Home() {
           </motion.div>
         </section>
 
+        <HolidayWelcome />
         <PromotionCarousel />
 
         <section className="category-strip" aria-label={copy.home.categories}>
@@ -90,6 +92,7 @@ export default function Home() {
             <span>{copy.status.comingSoon}</span>
             <strong>WAX</strong>
           </Link>
+          <HolidaySprinkle kind="gifts" placement="categories" />
         </section>
 
         <section className="wax-teaser">
@@ -139,6 +142,7 @@ export default function Home() {
             </figure>
           </div>
           <NewsletterForm />
+          <HolidaySprinkle kind="gifts" placement="newsletter" />
         </section>
       </main>
       <SiteFooter />

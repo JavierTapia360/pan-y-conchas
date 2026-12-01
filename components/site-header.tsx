@@ -10,6 +10,7 @@ import { CatalogCartDrawer } from '@/components/catalog-cart-drawer';
 import { HeaderLanguageSwitcher } from '@/components/header-language-switcher';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { assets } from '@/data/assets';
+import { HolidayLights, HolidayGreeting } from '@/components/holiday-details';
 
 const announcementCopies = Array.from({ length: 6 });
 
@@ -97,7 +98,9 @@ export function SiteHeader() {
   return (
     <>
       <AnnouncementTicker message={copy.announcement} />
+      <HolidayGreeting />
       <header className={scrolled ? 'site-header is-scrolled' : 'site-header'}>
+        <HolidayLights />
         <button
           ref={menuTrigger}
           className="menu-button"

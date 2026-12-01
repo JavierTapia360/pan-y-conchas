@@ -11,6 +11,11 @@ import { PromotionProvider } from '@/components/promotion-provider';
 import { PromotionModal } from '@/components/promotion-modal';
 import './globals.css';
 import './marketplace.css';
+import './holiday.css';
+import './checkout.css';
+import './admin-orders.css';
+import './admin-ui.css';
+import './promotion-artwork.css';
 
 const display = Anton({
   variable: '--font-display',
@@ -41,7 +46,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-language-ready="false" suppressHydrationWarning>
-      <body className={`${display.variable} ${body.variable}`}>
+      <body className={`${display.variable} ${body.variable} holiday-theme`}>
         <noscript>
           <style>{`html body{opacity:1!important}`}</style>
         </noscript>

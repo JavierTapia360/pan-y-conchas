@@ -131,6 +131,105 @@ describe.skipIf(!enabled)(
         ).rowCount,
       ).toBe(1);
     });
+    it('keeps the submitted delivery snapshot when Stripe collects only payment', async () => {
+      const quote = quoteCheckout(
+        [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }],
+        'en',
+      );
+      const delivery = {
+        name: 'QA Recipient',
+        email: 'qa@example.com',
+        phone: '+14155550100',
+        country: 'US' as const,
+        line1: '123 Test Street',
+        line2: 'Apartment 4',
+        city: 'San Francisco',
+        state: 'CA',
+        postalCode: '94105',
+      };
+      const key = randomUUID();
+      const order = await prepareOrder(key, quote, 'en', delivery);
+      expect((await prepareOrder(key, quote, 'en', delivery)).id).toBe(
+        order.id,
+      );
+      await expect(
+        prepareOrder(key, quote, 'en', { ...delivery, line2: 'Apartment 5' }),
+      ).rejects.toThrow('checkout_request_changed');
+      const id = 'cs_test_' + randomUUID().replaceAll('-', '');
+      await attachSession(order.id, id);
+      const session = {
+        id,
+        livemode: false,
+        metadata: {
+          source: 'cuatesfarmz',
+          order_id: order.id,
+          delivery_flow: 'address_first_v1',
+        },
+        status: 'complete',
+        payment_status: 'paid',
+        currency: 'usd',
+        amount_subtotal: 13699,
+        amount_total: 13699,
+        total_details: { amount_shipping: 0 },
+        payment_intent: 'pi_test_' + randomUUID(),
+        customer_details: {
+          email: 'billing@example.com',
+          name: 'Billing Contact',
+          address: { line1: 'Billing 1', country: 'US' },
+        },
+        collected_information: null,
+      } as unknown as Stripe.Checkout.Session;
+      expect(await syncOrder(session)).toEqual({ id: order.id, paid: true });
+      const row = (
+        await state.client!.query(
+          'select * from cuates_commerce.orders where id=$1',
+          [order.id],
+        )
+      ).rows[0];
+      expect(row).toMatchObject({
+        status: 'paid',
+        shipping_name: delivery.name,
+        customer_email: delivery.email,
+        customer_phone: delivery.phone,
+        shipping_address: { line2: delivery.line2, country: 'US' },
+        billing_address: { line1: 'Billing 1' },
+      });
+    });
+    it('stores the sampler at $65 with its complete four-variety packing contents', async () => {
+      const quote = quoteCheckout(
+        [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
+        'es',
+      );
+      const order = await prepareOrder(randomUUID(), quote, 'es');
+      const stored = (
+        await state.client!.query(
+          'select total_cents,shipping_cents from cuates_commerce.orders where id=$1',
+          [order.id],
+        )
+      ).rows[0];
+      expect(stored).toEqual({ total_cents: 6500, shipping_cents: 0 });
+      const item = (
+        await state.client!.query(
+          'select contents,unit_price_cents from cuates_commerce.order_items where order_id=$1',
+          [order.id],
+        )
+      ).rows[0];
+      expect(item.unit_price_cents).toBe(6500);
+      expect(
+        item.contents.map(
+          (c: { slug: string; presentation: string; quantity: number }) => [
+            c.slug,
+            c.presentation,
+            c.quantity,
+          ],
+        ),
+      ).toEqual([
+        ['white-gummies', 'sample3_5g', 1],
+        ['bubble-gum', 'sample3_5g', 1],
+        ['skittles', 'sample3_5g', 1],
+        ['cereal-milk', 'sample3_5g', 1],
+      ]);
+    });
     it('prevents the runtime role from reading other schemas or public clients from reading orders', async () => {
       const permissions = (
         await state.client!.query(

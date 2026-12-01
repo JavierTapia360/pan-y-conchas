@@ -5,6 +5,7 @@ import Link from '@/components/static-link';
 import { useLanguage } from '@/components/language-context';
 import { siteConfig } from '@/data/site';
 import { assets } from '@/data/assets';
+import { HolidayGreeting, HolidaySprinkle } from '@/components/holiday-details';
 
 export function SiteFooter() {
   const { copy, language, setLanguage, siteSettings } = useLanguage();
@@ -14,6 +15,9 @@ export function SiteFooter() {
   const contactEmail = siteSettings.contactEmail?.[language];
   return (
     <footer className="site-footer">
+      <HolidayGreeting footer />
+      <HolidaySprinkle placement="footer-tree" />
+      <HolidaySprinkle kind="gifts" placement="footer-gifts" />
       <div className="footer-top">
         <Image
           src={assets.extras.logo}

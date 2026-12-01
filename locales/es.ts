@@ -56,7 +56,8 @@ export const es = {
     subtitle: 'CALIDAD ANTES QUE CANTIDAD',
     flowerCta: 'Ver Exclusive Drop',
     waxCta: 'Ver wax',
-    heroAlt: 'Campaña Exclusive Drop y Wax de CUATESFARMZ',
+    heroAlt:
+      'Especial de Navidad CUATESFARMZ: cabaña nevada, regalos y campaña CF',
     categories: 'Explora la cultura',
     promotionsTitle: 'Promociones',
     previousPromotion: 'Promoción anterior',
@@ -130,6 +131,7 @@ export const es = {
     email: 'Email',
     phone: 'Teléfono (opcional)',
     state: 'Estado',
+    selectState: 'Selecciona un estado',
     subject: 'Asunto',
     message: 'Mensaje',
     select: 'Selecciona un estado',
@@ -212,6 +214,55 @@ export const es = {
     regulatedGuard:
       'Exclusive Drop y Wax nunca pueden añadirse a este carrito.',
   },
+  checkoutFlow: {
+    label: 'Tu compra, paso a paso',
+    cart: 'Carrito',
+    delivery: 'Envío',
+    payment: 'Pago',
+    cartTitle: 'Tu selección',
+    cartBody:
+      'Revisa tu selección. Después completarás la dirección de entrega y, por último, el pago.',
+    cartNext: 'Continuar con el envío',
+    deliveryTitle: '¿A dónde lo enviamos?',
+    deliveryBody: 'Completa estos datos antes de pasar al pago seguro.',
+    deliveryNext: 'Continuar al pago',
+    back: 'Volver al carrito',
+    edit: 'Editar carrito',
+    contact: 'Contacto',
+    address: 'Dirección de entrega',
+    email: 'Correo electrónico',
+    name: 'Nombre completo del destinatario',
+    phone: 'Teléfono con código de país',
+    phoneHint: 'Ejemplo: +1 (415) 555-0100.',
+    country: 'País',
+    mexico: 'México',
+    usa: 'Estados Unidos',
+    line1: 'Calle y número',
+    line2: 'Departamento, edificio o piso (opcional)',
+    city: 'Ciudad',
+    state: 'Estado',
+    selectState: 'Selecciona un estado',
+    postalCode: 'Código postal (ZIP)',
+    required: 'Completa este campo.',
+    invalidEmail: 'Escribe un correo válido.',
+    invalidPhone: 'Revisa el teléfono e incluye el código de país.',
+    invalidPostal:
+      'Escribe un ZIP de 5 dígitos o ZIP+4, como 94105 o 94105-1234.',
+    invalid: 'Revisa este campo.',
+    errorHeading: 'Revisa los campos indicados para continuar.',
+    secure: 'Pago protegido por Stripe',
+    total: 'Total de tu pedido',
+    saved:
+      'Tu dirección se asociará a este pedido. No tendrás que escribirla de nuevo en el pago.',
+  },
+  holiday: {
+    eyebrow: 'DICIEMBRE CON LOS CUATES',
+    title: 'Felices fiestas, cuates.',
+    message: 'Felices fiestas, familia CUATES.',
+    badge: 'Felices fiestas',
+    body: 'Gracias por ser parte de la familia. Esta Navidad también se comparte entre cuates.',
+    footer: 'De nuestra familia a la tuya. Felices fiestas.',
+  },
   cart: {
     short: 'Carrito',
     title: 'Tu carrito',
@@ -266,7 +317,7 @@ export const es = {
     stripeDetailsTitle: 'Entrega y pago',
     stripeDetailsHeading: 'Completa tu pedido',
     stripeDetailsBody:
-      'En Stripe ingresarás tu nombre, correo, teléfono y dirección completa, incluyendo departamento o edificio. Después podrás revisar el importe y pagar.',
+      'Primero revisa el carrito, después completa el envío y termina con el pago seguro en Stripe.',
     stripeCurrency:
       'Todos los importes se cobran en dólares estadounidenses (USD).',
     stripeUnavailable:
@@ -274,12 +325,11 @@ export const es = {
     orderNumber: 'Tu número de orden',
     stripeDataNote:
       'Los datos de tu pedido y entrega se guardan de forma privada para prepararlo y enviarlo. La tarjeta se procesa en Stripe.',
-    stripeCandyDisclosure:
-      'Estos productos son dulces de guayaba sin THC, CBD ni otros cannabinoides.',
-    stripeTestNote:
-      'Prueba de pago: Stripe solicitará la dirección de entrega. No se realizará ningún cargo real.',
+    stripeTestNote: 'Modo de prueba: no se realizará ningún cargo real.',
     stripeTestPay: 'Probar pago con Stripe',
     stripeLoading: 'Abriendo Stripe…',
+    stripeCartChanged:
+      'Tu selección ha cambiado. Vuelve al carrito para revisarla y continúa de nuevo.',
     stripeError:
       'No se pudo abrir el pago de prueba. Revisa el carrito o inténtalo de nuevo.',
     stripeVerified: 'Pago de prueba confirmado en Stripe.',

@@ -1,4 +1,6 @@
 import Stripe from 'stripe';
+import { loadCommerceCatalog } from '../commerce-catalog';
+import { deliverySchema, deliveryAddress } from '../../lib/checkout-delivery';
 import { quoteCheckout, type CheckoutItem } from '../../lib/checkout-quote';
 import { attachSession, prepareOrder, validateSessionOrder } from '../orders';
 import type { Language } from '../../lib/language';
@@ -27,6 +29,7 @@ export default async function createCheckout(request: Request) {
     language?: Language;
     expectedTotalCents?: number;
     requestKey?: string;
+    delivery?: unknown;
   };
   try {
     const text = await request.text();
@@ -45,13 +48,16 @@ export default async function createCheckout(request: Request) {
     )
   )
     return json({ error: 'invalid_request' }, 400);
+  const parsedDelivery = deliverySchema.safeParse(payload.delivery);
+  if (!parsedDelivery.success) return json({ error: 'invalid_delivery' }, 400);
+  const delivery = parsedDelivery.data;
   const language = payload.language === 'es' ? 'es' : 'en';
   let quote: ReturnType<typeof quoteCheckout>;
   try {
-    quote = quoteCheckout(payload.items || [], language);
+    quote = quoteCheckout(payload.items || [], language, await loadCommerceCatalog());
   } catch (error) {
     return json(
-      { error: error instanceof Error ? error.message : 'invalid_cart' },
+      { error: error instanceof Error && ['invalid_cart','unavailable_item'].includes(error.message) ? error.message : 'catalog_unavailable' },
       409,
     );
   }
@@ -60,7 +66,12 @@ export default async function createCheckout(request: Request) {
 
   try {
     const stripe = new Stripe(secretKey);
-    const order = await prepareOrder(payload.requestKey, quote, language);
+    const order = await prepareOrder(
+      payload.requestKey,
+      quote,
+      language,
+      delivery,
+    );
     if (order.stripe_session_id) {
       const existing = await stripe.checkout.sessions.retrieve(
         order.stripe_session_id,
@@ -74,50 +85,68 @@ export default async function createCheckout(request: Request) {
       {
         mode: 'payment',
         allowed_payment_method_types: ['card'],
-        billing_address_collection: 'required',
-        adaptive_pricing: { enabled: false },
-        line_items: quote.lines.map((line) => ({
-          price_data: {
-            currency: 'usd',
-            unit_amount: line.unitPriceCents,
-            product_data: {
-              name: line.name,
-              description:
-                language === 'es'
-                  ? 'Dulce de guayaba sin THC, CBD ni cannabinoides.'
-                  : 'Guava candy with no THC, CBD, or cannabinoids.',
-            },
+        billing_address_collection: 'auto',
+        customer_email: delivery.email,
+        integration_identifier: 'cuatesfarmz_delivery_first_zhkqvxnm',
+        payment_intent_data: {
+          shipping: {
+            name: delivery.name,
+            phone: delivery.phone,
+            address: deliveryAddress(delivery),
           },
-          quantity: line.quantity,
-        })),
-        shipping_address_collection: { allowed_countries: ['MX', 'US'] },
-        phone_number_collection: { enabled: true },
-        shipping_options: [
-          {
-            shipping_rate_data: {
-              type: 'fixed_amount',
-              fixed_amount: {
-                amount: quote.shippingCents,
-                currency: 'usd',
+        },
+        custom_text: {
+          submit: {
+            message:
+              language === 'es'
+                ? 'Paso 3 de 3 · Pago. Tus datos de entrega ya están guardados con tu pedido.'
+                : 'Step 3 of 3 · Payment. Your delivery details are already saved with your order.',
+          },
+        },
+        adaptive_pricing: { enabled: false },
+        line_items: [
+          ...quote.lines.map((line) => ({
+            price_data: {
+              currency: 'usd',
+              unit_amount: line.unitPriceCents,
+              product_data: {
+                name: line.name,
+                description:
+                  language === 'es'
+                    ? 'Dulce de guayaba sin THC, CBD ni cannabinoides.'
+                    : 'Guava candy with no THC, CBD, or cannabinoids.',
               },
-              display_name:
-                language === 'es'
-                  ? quote.shippingCents === 0
-                    ? 'Envío gratis'
-                    : 'Envío estándar'
-                  : quote.shippingCents === 0
-                    ? 'Free shipping'
-                    : 'Standard shipping',
             },
+            quantity: line.quantity,
+          })),
+          // Delivery is collected on our form, so represent its fixed fee as a
+          // separate line instead of enabling Checkout's shipping-address step.
+          {
+            price_data: {
+              currency: 'usd',
+              unit_amount: quote.shippingCents,
+              product_data: {
+                name:
+                  language === 'es'
+                    ? quote.shippingCents === 0
+                      ? 'Envío gratis'
+                      : 'Envío estándar'
+                    : quote.shippingCents === 0
+                      ? 'Free shipping'
+                      : 'Standard shipping',
+              },
+            },
+            quantity: 1,
           },
         ],
         locale: language,
         success_url: `${origin}/cart/complete?lang=${language}&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/cart?lang=${language}`,
+        cancel_url: `${origin}/cart?step=delivery&lang=${language}`,
         metadata: {
           source: 'cuatesfarmz',
           product_type: 'guava_candy',
           fulfillment: 'database',
+          delivery_flow: 'address_first_v1',
           order_id: order.id,
         },
       },

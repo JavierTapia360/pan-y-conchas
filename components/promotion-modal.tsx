@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -45,6 +45,7 @@ export function PromotionModal() {
   const promotion = visiblePromotions[activeIndex] || visiblePromotions[0];
 
   useEffect(() => {
+    if (window.location.pathname.startsWith('/cf-control-')) return;
     const evaluate = () => {
       let ageVerified = false;
       let seen = false;
@@ -130,8 +131,7 @@ export function PromotionModal() {
   const viewLabel = language === 'es' ? 'VER PROMOCIÓN' : 'VIEW OFFER';
   const previousLabel =
     language === 'es' ? 'PROMOCIÓN ANTERIOR' : 'PREVIOUS OFFER';
-  const nextLabel =
-    language === 'es' ? 'SIGUIENTE PROMOCIÓN' : 'NEXT OFFER';
+  const nextLabel = language === 'es' ? 'SIGUIENTE PROMOCIÓN' : 'NEXT OFFER';
 
   if (!promotion) return null;
 
@@ -168,16 +168,16 @@ export function PromotionModal() {
               <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={promotion.slug}
-                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 14 }}
+                  initial={
+                    reduceMotion ? { opacity: 0 } : { opacity: 0, x: 14 }
+                  }
                   animate={{ opacity: 1, x: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -14 }}
                   transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <Image
-                    src={promotion.image}
+                  <PromotionArtwork
+                    promotion={promotion}
                     alt={`${promotion.names[language]}: ${promotion.descriptions[language]}`}
-                    width={1254}
-                    height={1254}
                     priority
                   />
                 </motion.div>
@@ -223,7 +223,9 @@ export function PromotionModal() {
                 >
                   <ChevronLeft aria-hidden="true" />
                 </button>
-                <div aria-label={`${activeIndex + 1} / ${visiblePromotions.length}`}>
+                <div
+                  aria-label={`${activeIndex + 1} / ${visiblePromotions.length}`}
+                >
                   {visiblePromotions.map((item, index) => (
                     <button
                       key={item.slug}

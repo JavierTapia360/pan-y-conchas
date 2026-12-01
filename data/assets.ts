@@ -2,9 +2,10 @@ const root = '/assets';
 
 export const assets = {
   extras: {
-    desktopHero: `${root}/brand/new/hero-desktop.png`,
-    mobileHero: `${root}/brand/new/hero-mobile.png`,
-    logo: `${root}/brand/logo-circular-oficial-cuatesfarmz.jpg`,
+    desktopHero: `${root}/brand/holiday/hero-christmas-desktop.png`,
+    mobileHero: `${root}/brand/holiday/hero-christmas-mobile.png`,
+    logo: `${root}/brand/holiday/cuates-christmas-logo-transparent.png`,
+    permanentLogo: `${root}/brand/logo-circular-oficial-cuatesfarmz.jpg`,
     planeDecoration: `${root}/brand/new/decoracion-avion-transparente.png`,
     chaseDecoration: `${root}/brand/decoracion-persecucion-policia-personajes.jpg`,
   },

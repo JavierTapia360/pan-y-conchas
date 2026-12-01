@@ -1520,7 +1520,7 @@ body {
   background: #111;
   color: #fff;
 }
-.category-strip > a:first-child {
+.category-strip > a:first-of-type {
   border-right: 0;
 }
 .category-strip img {
@@ -1530,10 +1530,10 @@ body {
     transform 650ms var(--ease),
     opacity 450ms;
 }
-.category-strip > a:first-child img {
+.category-strip > a:first-of-type img {
   object-position: center;
 }
-.category-strip > a:last-child img {
+.category-strip > a:last-of-type img {
   object-position: center;
 }
 .category-strip > a:hover img {

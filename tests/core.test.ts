@@ -57,6 +57,7 @@ describe('core rules', () => {
         priceCents: 24949,
       },
       { slug: 'cereal-white-gummies-jelly-promo', priceCents: 46199 },
+      { slug: 'test-run', priceCents: 6500 },
     ]);
   });
 
@@ -236,7 +237,7 @@ describe('core rules', () => {
       'VOLANDO POR LAS NUBES SIEMPRE NOS LA LLEVAMOS',
     );
     expect(assets.extras).toMatchObject({
-      logo: '/assets/brand/logo-circular-oficial-cuatesfarmz.jpg',
+      logo: '/assets/brand/holiday/cuates-christmas-logo-transparent.png',
       planeDecoration: '/assets/brand/new/decoracion-avion-transparente.png',
       chaseDecoration:
         '/assets/brand/decoracion-persecucion-policia-personajes.jpg',

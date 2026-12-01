@@ -4,12 +4,28 @@ import type { ProductPresentation } from '@/data/products';
 
 export const PROMOTION_SLUG = 'cereal-bubblegum-promo';
 export const PROMOTION_PRESENTATION = 'bundle' as const;
+export type BundlePresentation = ProductPresentation | 'sample3_5g';
+export const getBundlePresentationLabel = (presentation: string) =>
+  (
+    ({ halfOz: '1/2 Oz', oz: 'Oz', qp: 'QP', sample3_5g: '3.5 g' }) as Record<
+      string,
+      string
+    >
+  )[presentation] || presentation;
+// A 3.5 g sampler portion uses one quarter of a half-Oz inventory unit.
+export const bundleStockPresentation = (
+  presentation: BundlePresentation,
+): ProductPresentation =>
+  presentation === 'sample3_5g' ? 'halfOz' : presentation;
+export const bundleStockUnits = (presentation: BundlePresentation) =>
+  presentation === 'sample3_5g' ? 0.25 : 1;
 
 export type PromotionSettings = {
   slug: string;
   names: Record<Language, string>;
   descriptions: Record<Language, string>;
   image: string;
+  gallery?: readonly string[];
   priceCents: number;
   normalPriceCents?: number;
   shippingIncluded: boolean;
@@ -19,7 +35,7 @@ export type PromotionSettings = {
   updatedAt: string | null;
   components: readonly {
     slug: string;
-    presentation: ProductPresentation;
+    presentation: BundlePresentation;
     quantity: 1;
   }[];
 };
@@ -86,6 +102,33 @@ export const additionalPromotions: readonly PromotionSettings[] = [
       { slug: 'cereal-milk', presentation: 'qp', quantity: 1 },
       { slug: 'white-gummies', presentation: 'oz', quantity: 1 },
       { slug: 'jelly-donut', presentation: 'oz', quantity: 1 },
+    ],
+  },
+  {
+    slug: 'test-run',
+    names: { es: 'TEST RUN', en: 'TEST RUN' },
+    descriptions: {
+      es: 'Paquete de degustación: 3.5 g de White Gummies, 3.5 g de Bubblegum Gelato, 3.5 g de Zkittlez y 3.5 g de Cereal Milk. 14 g en total. $65 USD con envío gratis.',
+      en: 'Tasting pack: 3.5 g White Gummies, 3.5 g Bubblegum Gelato, 3.5 g Zkittlez and 3.5 g Cereal Milk. 14 g total. $65 USD with free shipping.',
+    },
+    image: assets.whiteGummies.images[0],
+    gallery: [
+      assets.whiteGummies.images[0],
+      assets.bubbleGum.images[0],
+      assets.skittles.cover,
+      assets.cerealMilk.images[0],
+    ],
+    priceCents: 6500,
+    shippingIncluded: true,
+    active: true,
+    available: true,
+    hidden: false,
+    updatedAt: null,
+    components: [
+      { slug: 'white-gummies', presentation: 'sample3_5g', quantity: 1 },
+      { slug: 'bubble-gum', presentation: 'sample3_5g', quantity: 1 },
+      { slug: 'skittles', presentation: 'sample3_5g', quantity: 1 },
+      { slug: 'cereal-milk', presentation: 'sample3_5g', quantity: 1 },
     ],
   },
 ];

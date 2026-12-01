@@ -1,6 +1,6 @@
 # CUATESFARMZ
 
-Premium bilingual static catalog with a browser-only cart and local editing panel.
+Bilingual storefront with a browser cart, private backend administration and Stripe test Checkout.
 
 ## Stack
 
@@ -24,22 +24,22 @@ Vinext/Next.js App Router, React 19, TypeScript, Motion, Zod and optional Netlif
 - `npm run build`
 - `npm run qa` — complete automated check
 
-## Local source of truth
+## Catalog source of truth
 
 - Product defaults, variants, stock, prices, bilingual descriptions and media: `data/products.ts`
 - Asset paths: `data/assets.ts`
 - English and Spanish UI: `locales/en.ts` and `locales/es.ts`
 - Contact/social display values: `data/site.ts`
 
-`CatalogProvider` overlays valid browser-local edits stored under `gf_catalog_local_v1`. Every storefront surface reads that same catalog context. `/admin` edits only this browser; it never claims to publish globally.
+`data/products.ts` and `data/promotion.ts` supply unchanged defaults. Authenticated Admin edits are stored in private `catalog_settings`; the public catalog function exposes only validated product/promotion data. Storefront providers and the server checkout use those shared overrides. Legacy browser-local catalog edits are no longer applied; existing browser storage is left intact. The private Admin route is intentionally absent from navigation and the sitemap; `/admin` and `/admin/login` return 404. See `docs/admin-guide.md`.
 
-The Flower cart is stored under `gf_cart_v1`. It validates every line against current local stock and never changes inventory. The cart now continues to hosted Stripe Checkout, where delivery and payment details are collected together. Stripe Checkout snapshots the checked-in catalog in the orders database and verifies payment before clearing the cart. It does not reserve inventory or dispatch shipments. Contact, newsletter and consented analytics remain local-only.
+The Flower cart is stored under `gf_cart_v1`. It validates every line against current catalog stock and never changes inventory. The purchase path is cart → delivery form → hosted Stripe payment. The delivery form collects contact and recipient details before payment; a tab-scoped sessionStorage draft survives Stripe cancellation and is removed after verified payment. Stripe Checkout snapshots the shared backend catalog in the orders database and verifies payment before clearing the cart. It does not reserve inventory or dispatch shipments. Contact, newsletter and consented analytics remain local-only.
 
 ## Stripe test Checkout
 
-Netlify builds `netlify/functions/` as server functions. Set `STRIPE_SECRET_KEY` to the **test** secret key for the intended Stripe account in the Netlify site's environment settings; do not place it in the repository or a public variable. Set `NEXT_PUBLIC_STRIPE_TEST_ENABLED=true` for the build to display the test payment button. The functions reject live keys. Keep the flag off in the public build until the test flow and Stripe account eligibility are confirmed. Stripe collects delivery details. A signed webhook persists paid orders even when the browser never returns. Shipment preparation is manual. No stock reservation or live charge is configured.
+Netlify builds `netlify/functions/` as server functions. Set `STRIPE_SECRET_KEY` to the **test** secret key for the intended Stripe account in the Netlify site's environment settings; do not place it in the repository or a public variable. The delivery button validates the form and requests checkout from the server; it does not depend on a public build flag. The functions reject live keys and report missing test credentials without losing the cart. For local checks, put only the intended test key in the ignored `.env.stripe-local` file; `npm run dev:functions` loads it alongside the restricted database credentials. Restart that adapter after changing environment files. New orders ship only to the 50 US states and Washington, DC. The same US state/ZIP validation runs in the form and the server. The website validates and stores delivery details before Stripe opens. Stripe receives the recipient via `payment_intent_data.shipping`, prefills email, and only collects payment/billing information. The fixed shipping fee is an explicit USD line item (zero for promotions), so Checkout does not ask for a second delivery address. A signed webhook persists paid orders even when the browser never returns. Shipment preparation is manual. No stock reservation or live charge is configured.
 
-For local end-to-end testing, use Netlify Dev so `/.netlify/functions/` is available; `vinext dev` by itself serves the storefront but not the payment functions.
+For local backend testing, start `npm run dev:functions` in a second terminal. Vite proxies `/.netlify/functions/` to the loopback-only server on port 33003. It loads restricted checkout/Admin credentials from ignored local env files; it never loads the database-owner connection. Stripe tests additionally require the intended account’s test secret in the server process environment. Netlify Dev is another option.
 
 Original media remains under `public/assets/`. Each Flower variety uses its own official HD video. WAX has no video.
 
@@ -51,6 +51,10 @@ See `docs/` for the local architecture and editing workflow.
 - Apply `supabase/migrations/202611290001_orders.sql` with the database owner, using `node --env-file=.env.local scripts/migrate-orders.mjs`. Re-running it is safe.
 - Private tables: `cuates_commerce.orders`, `order_items`, `stripe_events`. Public/anonymous roles have no schema access; the runtime login has no access to other application data and cannot delete orders.
 - Configure a **test-mode** Stripe webhook to `https://cuatesfarmez.netlify.app/.netlify/functions/stripe-webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `checkout.session.expired`.
-- To inspect packing details, use Supabase SQL Editor as the project owner. `orders` stores the recipient, complete shipping address, email, phone, payment/session IDs, USD totals and paid status; join `order_items` by `order_id` for products and bundle contents. Keep these data out of the public, browser-local Admin until server authentication is implemented.
+- Authenticated Admin displays recipient, complete delivery address, contact, products/bundle contents, USD totals and verified payment state. Fulfillment, tracking, delivery corrections and their audit history are stored separately. Its restricted database role cannot alter the payment records. No recipient/order data appears in the public catalog API.
 - Verification and webhook processing share the same transactional path. Unique session/event IDs prevent duplicates; a late expired event cannot undo a paid order. Stripe signature failures never touch the database. Database failures return 500 so Stripe retries.
 - Run database integration checks with `CUATES_DB_INTEGRATION=true node --env-file=.env.orders-runtime node_modules/vitest/vitest.mjs run tests/orders.integration.test.ts`. Fixtures are rolled back.
+
+## Seasonal appearance
+
+`app/holiday.css` and `components/holiday-details.tsx` provide the December layer: pine/cream/red/gold shared surfaces, static header lights, a Christmas poster, and illustrated trees and gifts placed in the homepage and footer gutters. The seasonal logo is a transparent PNG; `assets.extras.permanentLogo` preserves the usual logo for restoring it after the holidays. Typography, product photos, prices and video assets stay unchanged. `app/checkout.css` isolates the three-step checkout layout.

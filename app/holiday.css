@@ -1,0 +1,476 @@
+/* Seasonal layer: shared surfaces and lightweight, non-interactive decorations. */
+.holiday-theme {
+  --holiday-pine: #143c30;
+  --holiday-pine-dark: #0c2921;
+  --holiday-cream: #fffbf3;
+  --holiday-gold: #dfbd76;
+  --holiday-red: #b72432;
+  --holiday-gold-ink: #795822;
+  --brand-red: #b72432;
+  --brand-red-dark: #941b26;
+  --paper: var(--holiday-cream);
+  --surface-soft: #f3efe3;
+  background: var(--holiday-cream);
+}
+.holiday-theme .announcement {
+  background: var(--holiday-pine-dark);
+  color: var(--holiday-cream);
+}
+.holiday-theme .site-header,
+.holiday-theme .site-header.is-scrolled {
+  background: var(--holiday-cream);
+  border-bottom-color: #dfd6bf;
+}
+.holiday-greeting {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 18px;
+  background: var(--holiday-pine);
+  color: var(--holiday-cream);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.holiday-greeting svg {
+  color: var(--holiday-gold);
+  flex: none;
+}
+.holiday-lights {
+  position: absolute;
+  inset: auto 0 -18px;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--holiday-pine);
+}
+.holiday-lights > svg {
+  position: absolute;
+  width: 100%;
+  height: 22px;
+  inset: 0;
+}
+.holiday-lights i {
+  position: absolute;
+  width: 6px;
+  height: 9px;
+  top: 10px;
+  border-radius: 2px 2px 50% 50%;
+  background: var(--holiday-gold);
+  box-shadow: 0 1px 9px #dfbd7666;
+}
+.holiday-lights i:nth-of-type(3n) {
+  background: var(--holiday-red);
+  box-shadow: none;
+}
+.holiday-lights i:nth-of-type(3n + 1) {
+  top: 4px;
+  background: #d7e6cc;
+}
+.holiday-lights i:nth-of-type(1) {
+  left: 3%;
+}
+.holiday-lights i:nth-of-type(2) {
+  left: 8.5%;
+}
+.holiday-lights i:nth-of-type(3) {
+  left: 14%;
+}
+.holiday-lights i:nth-of-type(4) {
+  left: 19.5%;
+}
+.holiday-lights i:nth-of-type(5) {
+  left: 25%;
+}
+.holiday-lights i:nth-of-type(6) {
+  left: 30.5%;
+}
+.holiday-lights i:nth-of-type(7) {
+  left: 36%;
+}
+.holiday-lights i:nth-of-type(8) {
+  left: 41.5%;
+}
+.holiday-lights i:nth-of-type(9) {
+  left: 47%;
+}
+.holiday-lights i:nth-of-type(10) {
+  left: 52.5%;
+}
+.holiday-lights i:nth-of-type(11) {
+  left: 58%;
+}
+.holiday-lights i:nth-of-type(12) {
+  left: 63.5%;
+}
+.holiday-lights i:nth-of-type(13) {
+  left: 69%;
+}
+.holiday-lights i:nth-of-type(14) {
+  left: 74.5%;
+}
+.holiday-lights i:nth-of-type(15) {
+  left: 80%;
+}
+.holiday-lights i:nth-of-type(16) {
+  left: 85.5%;
+}
+.holiday-lights i:nth-of-type(17) {
+  left: 91%;
+}
+.holiday-lights i:nth-of-type(18) {
+  left: 96.5%;
+}
+/* A seasonal poster built around the supplied brand artwork. */
+.holiday-welcome {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.7fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 88px);
+  margin: clamp(28px, 4vw, 64px) clamp(18px, 4vw, 64px);
+  padding: clamp(40px, 6vw, 88px) clamp(28px, 7vw, 108px);
+  background: #991c2e;
+  color: var(--holiday-cream);
+  border: 1px solid #7c1524;
+}
+.holiday-welcome::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #f6db9573;
+  pointer-events: none;
+  z-index: -1;
+}
+.holiday-welcome-copy {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 30px;
+}
+.holiday-welcome .section-kicker {
+  color: #f6db95;
+  margin: 0 0 24px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.holiday-welcome h2 {
+  max-width: 720px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.2rem, 6.5vw, 7.5rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.holiday-welcome-copy > p:last-child {
+  max-width: 390px;
+  margin: 24px 0 0;
+  color: #fff3e0;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.holiday-logo-poster {
+  position: relative;
+  z-index: 1;
+  transform: rotate(5deg);
+}
+.holiday-logo-poster img {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  margin: auto;
+  filter: drop-shadow(0 12px 8px #4e0c1433);
+}
+.holiday-poster-star {
+  position: absolute;
+  color: #f6db95;
+  font-size: 32px;
+  pointer-events: none;
+}
+.holiday-poster-star-one {
+  top: 28px;
+  right: 40px;
+  transform: rotate(12deg);
+}
+.holiday-poster-star-two {
+  bottom: 38px;
+  left: 47%;
+  font-size: 22px;
+}
+.holiday-sticker {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+.holiday-sticker > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.holiday-sticker-welcome-tree {
+  width: clamp(90px, 10vw, 150px);
+  left: -20px;
+  bottom: -34px;
+  transform: rotate(-10deg);
+}
+.holiday-sticker-welcome-gifts {
+  width: clamp(110px, 14vw, 190px);
+  right: -9px;
+  bottom: -26px;
+  transform: rotate(7deg);
+}
+.holiday-theme .category-strip {
+  position: relative;
+  overflow: visible;
+}
+.holiday-sticker-categories {
+  width: clamp(85px, 11vw, 145px);
+  left: calc(50% - 65px);
+  top: -60px;
+  transform: rotate(-10deg);
+}
+.holiday-theme .newsletter-section {
+  position: relative;
+  padding-bottom: clamp(100px, 10vw, 155px);
+}
+.holiday-sticker-newsletter {
+  width: clamp(75px, 9vw, 115px);
+  right: 28px;
+  bottom: -18px;
+  transform: rotate(8deg);
+}
+.holiday-theme .site-footer {
+  position: relative;
+}
+.holiday-sticker-footer-tree {
+  width: 80px;
+  right: 56px;
+  top: 20px;
+  transform: rotate(-8deg);
+}
+.holiday-sticker-footer-gifts {
+  width: 95px;
+  right: 6px;
+  top: 66px;
+  transform: rotate(10deg);
+}
+.holiday-theme .holiday-footer-greeting {
+  padding-right: 140px;
+  min-height: 85px;
+}
+.holiday-theme .site-header .brand img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+.holiday-theme .site-header.is-scrolled .brand img {
+  width: 66px;
+  height: 66px;
+}
+.holiday-theme .menu-top img {
+  width: 112px;
+}
+.holiday-theme .home-promotions {
+  background: var(--holiday-cream);
+}
+.holiday-theme .home-promotions-controls button {
+  border-color: #d0c4aa;
+}
+.holiday-theme .newsletter-section {
+  background: #eee9dc;
+  border-top: 1px solid #d5c9ad;
+}
+.holiday-theme .newsletter-section .section-kicker {
+  color: var(--holiday-pine);
+}
+.holiday-theme .site-footer {
+  background: var(--holiday-pine-dark);
+  color: var(--holiday-cream);
+  border-top: 3px solid var(--holiday-gold);
+}
+.holiday-theme .site-footer :is(.footer-top, .footer-bottom, .footer-grid) {
+  border-color: #dfbd7659;
+}
+.holiday-theme .site-footer :is(p, a, button, span) {
+  color: inherit;
+}
+.holiday-theme .site-footer a:hover {
+  color: var(--holiday-gold);
+}
+.holiday-footer-greeting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 36px;
+  font-size: clamp(13px, 1.4vw, 17px);
+  line-height: 1.5;
+}
+.holiday-footer-greeting svg {
+  color: var(--holiday-gold);
+  flex: none;
+}
+.holiday-theme .catalog-checkout-panel {
+  background: #eee9dc;
+}
+.holiday-theme .button-red {
+  box-shadow: 0 2px 0 #761621;
+}
+@media (max-width: 700px) {
+  .holiday-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-block: 34px 46px;
+    padding: 38px 28px 62px;
+  }
+  .holiday-welcome-copy {
+    padding-bottom: 0;
+  }
+  .holiday-welcome .section-kicker {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    margin-bottom: 20px;
+    padding-right: 20px;
+  }
+  .holiday-welcome h2 {
+    font-size: clamp(2.9rem, 10.5vw, 4.5rem);
+  }
+  .holiday-welcome-copy > p:last-child {
+    font-size: 13px;
+    margin-top: 20px;
+  }
+  .holiday-logo-poster {
+    width: min(70%, 260px);
+    justify-self: center;
+    transform: rotate(4deg);
+  }
+  .holiday-sticker-welcome-tree {
+    width: 85px;
+    left: -11px;
+    bottom: -22px;
+  }
+  .holiday-sticker-welcome-gifts {
+    width: 110px;
+    right: -8px;
+    bottom: -24px;
+  }
+  .holiday-poster-star-one {
+    right: 21px;
+    top: 15px;
+    font-size: 21px;
+  }
+  .holiday-poster-star-two {
+    bottom: 21px;
+    left: 48%;
+    font-size: 17px;
+  }
+  .holiday-sticker-categories {
+    width: 86px;
+    left: auto;
+    right: 14px;
+    top: -49px;
+  }
+  .holiday-sticker-newsletter {
+    width: 75px;
+    right: 14px;
+  }
+  .holiday-sticker-footer-tree {
+    width: 58px;
+    right: 34px;
+    top: 18px;
+  }
+  .holiday-sticker-footer-gifts {
+    width: 67px;
+    right: 2px;
+    top: 60px;
+  }
+  .holiday-theme .holiday-footer-greeting {
+    padding-right: 85px;
+    min-height: 80px;
+    font-size: 12px;
+  }
+  .holiday-theme .site-header .brand img {
+    width: 68px;
+    height: 68px;
+  }
+  .holiday-theme .site-header.is-scrolled .brand img {
+    width: 60px;
+    height: 60px;
+  }
+  .holiday-greeting {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .holiday-lights i:nth-of-type(even) {
+    display: none;
+  }
+}
+
+/* Equal side columns keep the logo centered regardless of action widths. */
+.holiday-theme .site-header {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.holiday-theme .site-header .brand {
+  min-width: 0;
+  justify-self: center;
+  align-self: center;
+  line-height: 0;
+}
+@media (max-width: 700px) {
+  .holiday-theme .site-header .brand img {
+    width: 58px;
+    height: 58px;
+  }
+  .holiday-theme .site-header.is-scrolled .brand img {
+    width: 50px;
+    height: 50px;
+  }
+}
+.holiday-theme .footer-top img,
+.holiday-theme .menu-top img,
+.holiday-theme .age-panel img {
+  background: transparent;
+}
+.holiday-theme .category-strip > .holiday-sticker {
+  position: absolute;
+  margin: 0;
+  align-self: auto;
+  z-index: 2;
+}
+
+/* The supplied Christmas artwork has dedicated landscape and portrait crops. */
+.holiday-theme .hero {
+  min-height: 0;
+  aspect-ratio: 1672 / 941;
+}
+.holiday-cookie {
+  display: block;
+  flex: none;
+  width: 21px;
+  height: 28px;
+  transform: rotate(-9deg);
+}
+.holiday-cookie:last-child {
+  transform: rotate(9deg);
+}
+.holiday-greeting:has(.holiday-cookie) {
+  padding-block: 4px;
+}
+@media (max-width: 700px) {
+  .holiday-theme .hero {
+    aspect-ratio: 941 / 1672;
+  }
+  .holiday-cookie {
+    width: 18px;
+    height: 24px;
+  }
+}

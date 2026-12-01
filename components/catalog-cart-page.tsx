@@ -1,9 +1,15 @@
 'use client';
 
 import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
-import { useState } from 'react';
-import { ShoppingBag, ShoppingCart } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import {
+  ArrowRight,
+  LockKeyhole,
+  ShoppingBag,
+  ShoppingCart,
+} from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { useCatalogCart } from '@/components/catalog-cart-provider';
@@ -13,13 +19,30 @@ import {
   getCatalogPrice,
 } from '@/data/catalog-cart';
 import { checkoutSnapshotKey } from '@/lib/checkout-return';
+import { CheckoutSteps } from '@/components/checkout-steps';
+import { CheckoutDeliveryForm } from '@/components/checkout-delivery-form';
+import {
+  deliveryDraftKey,
+  restoreDeliveryDraft,
+  emptyDelivery,
+  type CheckoutDelivery,
+} from '@/lib/checkout-delivery';
 
 export function CatalogCartPage() {
   const { copy, language } = useLanguage();
-  const { items, products, subtotalCents, shippingCents, totalCents } =
-    useCatalogCart();
+  const {
+    items,
+    products,
+    subtotalCents,
+    shippingCents,
+    totalCents,
+    setQuantity,
+  } = useCatalogCart();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [delivery, setDelivery] = useState<CheckoutDelivery>(emptyDelivery);
   const [stripeBusy, setStripeBusy] = useState(false);
   const [stripeError, setStripeError] = useState('');
+  const checkoutInFlight = useRef(false);
   const currency = new Intl.NumberFormat(
     language === 'es' ? 'es-US' : 'en-US',
     { style: 'currency', currency: 'USD' },
@@ -28,14 +51,66 @@ export function CatalogCartPage() {
     const product = products.find((entry) => entry.slug === item.slug);
     return product && item.quantity > 0 ? [{ ...item, product }] : [];
   });
-
-  async function startStripeTestCheckout() {
-    if (stripeBusy || lines.length === 0) return;
+  useEffect(() => {
+    const readStep = () =>
+      setStep(
+        new URLSearchParams(window.location.search).get('step') === 'delivery'
+          ? 2
+          : 1,
+      );
+    queueMicrotask(() => {
+      readStep();
+      try {
+        setDelivery(
+          restoreDeliveryDraft(
+            JSON.parse(
+              window.sessionStorage.getItem(deliveryDraftKey) || 'null',
+            ),
+          ),
+        );
+      } catch {
+        /* A fresh form is available without storage. */
+      }
+    });
+    window.addEventListener('popstate', readStep);
+    return () => window.removeEventListener('popstate', readStep);
+  }, []);
+  function goTo(next: 1 | 2) {
+    if (stripeBusy) return;
+    setStep(next);
+    setStripeError('');
+    const url = new URL(window.location.href);
+    if (next === 2) url.searchParams.set('step', 'delivery');
+    else url.searchParams.delete('step');
+    window.history.pushState(null, '', url);
+    requestAnimationFrame(() => {
+      document.getElementById('checkout-title')?.focus();
+      document
+        .getElementById('checkout-progress')
+        ?.scrollIntoView({ block: 'start' });
+    });
+  }
+  async function startStripeTestCheckout(delivery: CheckoutDelivery) {
+    if (checkoutInFlight.current || lines.length === 0) return;
+    checkoutInFlight.current = true;
     setStripeBusy(true);
     setStripeError('');
     try {
-      const fingerprint = JSON.stringify({ items, language, totalCents });
+      const fingerprint = JSON.stringify({
+        items,
+        language,
+        totalCents,
+        delivery,
+      });
       let requestKey = crypto.randomUUID();
+      try {
+        window.sessionStorage.setItem(
+          deliveryDraftKey,
+          JSON.stringify(delivery),
+        );
+      } catch {
+        /* Optional draft. */
+      }
       try {
         const saved = JSON.parse(
           window.sessionStorage.getItem('gf_checkout_request') || 'null',
@@ -56,10 +131,12 @@ export function CatalogCartPage() {
       }
       const response = await fetch('/.netlify/functions/create-checkout', {
         method: 'POST',
+        signal: AbortSignal.timeout(45_000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           language,
           requestKey,
+          delivery,
           items: items.map(({ slug, presentation, quantity }) => ({
             slug,
             presentation,
@@ -90,7 +167,10 @@ export function CatalogCartPage() {
         throw new Error(result.error);
       }
       const checkoutUrl = new URL(result.url);
-      if (checkoutUrl.hostname !== 'checkout.stripe.com')
+      if (
+        checkoutUrl.protocol !== 'https:' ||
+        checkoutUrl.hostname !== 'checkout.stripe.com'
+      )
         throw new Error('invalid_checkout_url');
       if (result.sessionId) {
         try {
@@ -103,23 +183,145 @@ export function CatalogCartPage() {
         }
       }
       window.location.assign(checkoutUrl.href);
-    } catch {
-      setStripeError(copy.cart.stripeError);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : '';
+      setStripeError(
+        code === 'test_checkout_unavailable'
+          ? copy.cart.stripeUnavailable
+          : [
+                'checkout_finished',
+                'checkout_request_changed',
+                'cart_changed',
+                'unavailable_item',
+              ].includes(code)
+            ? copy.cart.stripeCartChanged
+            : code === 'invalid_delivery'
+              ? copy.checkoutFlow.errorHeading
+              : copy.cart.stripeError,
+      );
+      checkoutInFlight.current = false;
       setStripeBusy(false);
     }
   }
 
+  function orderSummary(compact = false) {
+    return (
+      <section
+        className={
+          compact
+            ? 'catalog-summary-items checkout-order-compact'
+            : 'catalog-summary-items'
+        }
+        aria-label={copy.checkoutFlow.cartTitle}
+      >
+        {compact ? (
+          <div className="checkout-order-heading">
+            <h2>{copy.checkoutFlow.cartTitle}</h2>
+            <button type="button" onClick={() => goTo(1)}>
+              {copy.checkoutFlow.edit}
+            </button>
+          </div>
+        ) : null}
+        <div className="catalog-summary-heading" aria-hidden="true">
+          <span>{copy.cart.product}</span>
+          <span>{copy.cart.presentation}</span>
+          <span>{copy.cart.quantity}</span>
+          <span>{copy.cart.price}</span>
+          <span>{copy.cart.lineSubtotal}</span>
+        </div>
+        {lines.map(({ product, presentation, quantity }) => {
+          const price = getCatalogPrice(product, presentation) || 0;
+          return (
+            <article key={`${product.slug}:${presentation}`}>
+              <Link href={product.href} prefetch={false}>
+                <span className="catalog-summary-image">
+                  <span className="catalog-line-art">
+                    {product.promotion?.gallery?.length ? (
+                      <PromotionArtwork
+                        promotion={product.promotion}
+                        alt=""
+                        sizes="76px"
+                      />
+                    ) : (
+                      <Image src={product.images[0]} alt="" fill sizes="76px" />
+                    )}
+                  </span>
+                </span>
+                <strong>{product.name}</strong>
+              </Link>
+              <span data-label={copy.cart.presentation}>
+                {getCatalogPresentationLabel(presentation, language)}
+              </span>
+              <span data-label={copy.cart.quantity}>
+                {compact ? (
+                  quantity
+                ) : (
+                  <input
+                    className="checkout-quantity"
+                    type="number"
+                    min="1"
+                    max="99"
+                    aria-label={`${copy.cart.quantity}: ${product.name}`}
+                    value={quantity}
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      if (Number.isInteger(next) && next >= 1 && next <= 99)
+                        setQuantity(product.slug, presentation, next);
+                    }}
+                  />
+                )}
+              </span>
+              <span data-label={copy.cart.price}>
+                {currency.format(price / 100)}
+              </span>
+              <b data-label={copy.cart.lineSubtotal}>
+                {currency.format((price * quantity) / 100)}
+              </b>
+            </article>
+          );
+        })}
+        <div className="catalog-summary-total">
+          <span>{copy.cart.subtotal}</span>
+          <strong>{currency.format(subtotalCents / 100)}</strong>
+          <span>
+            {shippingCents === 0
+              ? copy.cart.shippingIncluded
+              : copy.cart.standardShipping}
+          </span>
+          <strong>{currency.format(shippingCents / 100)}</strong>
+          <span className="catalog-grand-total">{copy.cart.total}</span>
+          <strong className="catalog-grand-total">
+            {currency.format(totalCents / 100)}
+          </strong>
+        </div>
+        <p className="checkout-currency-note">{copy.cart.stripeCurrency}</p>
+      </section>
+    );
+  }
   return (
     <>
       <SiteHeader />
-      <main className="catalog-summary-page">
+      <main className="catalog-summary-page checkout-page">
+        <div id="checkout-progress">
+          <CheckoutSteps current={step} onCart={() => goTo(1)} />
+        </div>
         <header>
-          <p className="section-kicker">CUATESFARMZ / CART</p>
-          <h1>{copy.cart.summary}</h1>
-          <p>{copy.cart.summaryDescription}</p>
+          <p className="section-kicker">
+            CUATESFARMZ /{' '}
+            {step === 1 ? copy.checkoutFlow.cart : copy.checkoutFlow.delivery}
+          </p>
+          <h1 id="checkout-title" tabIndex={-1}>
+            {step === 1
+              ? copy.checkoutFlow.cartTitle
+              : copy.checkoutFlow.delivery}
+          </h1>
+          <p>
+            {step === 1
+              ? copy.checkoutFlow.cartBody
+              : copy.checkoutFlow.deliveryBody}
+          </p>
         </header>
-
-        {lines.length === 0 ? (
+        {!lines.length ? (
           <section className="catalog-summary-empty">
             <h2>{copy.cart.empty}</h2>
             <p>{copy.cart.emptyBody}</p>
@@ -128,96 +330,56 @@ export function CatalogCartPage() {
               {copy.cart.emptyContinue}
             </Link>
           </section>
-        ) : (
-          <div className="catalog-summary-layout">
-            <section className="catalog-summary-items">
-              <div className="catalog-summary-heading" aria-hidden="true">
-                <span>{copy.cart.product}</span>
-                <span>{copy.cart.presentation}</span>
-                <span>{copy.cart.quantity}</span>
-                <span>{copy.cart.price}</span>
-                <span>{copy.cart.lineSubtotal}</span>
-              </div>
-              {lines.map(({ product, presentation, quantity }) => {
-                const price = getCatalogPrice(product, presentation) || 0;
-                return (
-                  <article key={`${product.slug}:${presentation}`}>
-                    <Link href={product.href} prefetch={false}>
-                      <span className="catalog-summary-image">
-                        <Image
-                          src={product.images[0]}
-                          alt=""
-                          fill
-                          sizes="88px"
-                        />
-                      </span>
-                      <strong>{product.name}</strong>
-                    </Link>
-                    <span data-label={copy.cart.presentation}>
-                      {getCatalogPresentationLabel(presentation, language)}
-                    </span>
-                    <span data-label={copy.cart.quantity}>{quantity}</span>
-                    <span data-label={copy.cart.price}>
-                      {currency.format(price / 100)}
-                    </span>
-                    <b data-label={copy.cart.lineSubtotal}>
-                      {currency.format((price * quantity) / 100)}
-                    </b>
-                  </article>
-                );
-              })}
-              <div className="catalog-summary-total">
-                <span>{copy.cart.subtotal}</span>
-                <strong>{currency.format(subtotalCents / 100)}</strong>
-                <span>
-                  {shippingCents === 0
-                    ? copy.cart.shippingIncluded
-                    : copy.cart.standardShipping}
-                </span>
-                <strong>{currency.format(shippingCents / 100)}</strong>
-                <span className="catalog-grand-total">{copy.cart.total}</span>
-                <strong className="catalog-grand-total">
-                  {currency.format(totalCents / 100)}
-                </strong>
-              </div>
-            </section>
-
-            <section
-              className="catalog-checkout-panel"
-              aria-label={copy.cart.stripeDetailsTitle}
-            >
-              <p className="section-kicker">{copy.cart.stripeDetailsTitle}</p>
-              <h2>{copy.cart.stripeDetailsHeading}</h2>
+        ) : step === 1 ? (
+          <div className="catalog-summary-layout checkout-cart-layout">
+            {orderSummary()}
+            <aside className="checkout-next-panel">
+              <LockKeyhole size={24} aria-hidden="true" />
+              <p className="section-kicker">01 / {copy.checkoutFlow.cart}</p>
+              <h2>{copy.checkoutFlow.total}</h2>
+              <strong>
+                {currency.format(totalCents / 100)} <small>USD</small>
+              </strong>
               <p>{copy.cart.stripeDetailsBody}</p>
-              <p>{copy.cart.stripeDataNote}</p>
-              <p className="catalog-checkout-currency">
-                {copy.cart.stripeCurrency}
-              </p>
-              {process.env.NEXT_PUBLIC_STRIPE_TEST_ENABLED === 'true' ? (
-                <div className="catalog-test-payment">
-                  <p>{copy.cart.stripeCandyDisclosure}</p>
-                  <p>{copy.cart.stripeTestNote}</p>
-                  <button
-                    className="button button-red"
-                    type="button"
-                    disabled={stripeBusy}
-                    onClick={startStripeTestCheckout}
-                  >
-                    {stripeBusy
-                      ? copy.cart.stripeLoading
-                      : copy.cart.stripeTestPay}
-                  </button>
-                  {stripeError ? <p role="alert">{stripeError}</p> : null}
-                </div>
-              ) : null}
-              {process.env.NEXT_PUBLIC_STRIPE_TEST_ENABLED !== 'true' ? (
-                <p>{copy.cart.stripeUnavailable}</p>
-              ) : null}
-            </section>
+              <button
+                type="button"
+                className="button button-red"
+                onClick={() => goTo(2)}
+              >
+                {copy.checkoutFlow.cartNext}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              <p className="checkout-security">{copy.checkoutFlow.secure}</p>
+            </aside>
+          </div>
+        ) : (
+          <div className="checkout-delivery-layout">
+            <CheckoutDeliveryForm
+              value={delivery}
+              onChange={(next) => {
+                setDelivery(next);
+                setStripeError('');
+                try {
+                  window.sessionStorage.setItem(
+                    deliveryDraftKey,
+                    JSON.stringify(next),
+                  );
+                } catch {
+                  /* Optional draft. */
+                }
+              }}
+              onSubmit={startStripeTestCheckout}
+              onBack={() => goTo(1)}
+              busy={stripeBusy}
+              error={stripeError}
+            />
+            <aside className="checkout-order-aside">
+              {orderSummary(true)}
+              <p className="delivery-data-note">{copy.cart.stripeDataNote}</p>
+            </aside>
           </div>
         )}
-
-        {lines.length > 0 ? (
+        {lines.length > 0 && step === 1 ? (
           <nav className="catalog-summary-actions">
             <Link className="text-link" href="/flower" prefetch={false}>
               <ShoppingCart aria-hidden="true" />

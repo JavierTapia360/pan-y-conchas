@@ -8,9 +8,15 @@ import {
   productPresentationOrder,
   type ProductPresentation,
 } from '@/data/products';
-import { promotions } from '@/data/promotion';
+import {
+  promotions,
+  bundleStockPresentation,
+  bundleStockUnits,
+  type BundlePresentation,
+} from '@/data/promotion';
 import { calculateShippingCents } from '@/lib/shipping';
 import type { Language } from '@/lib/language';
+import type { CommerceCatalog } from '@/lib/catalog-settings';
 
 export type CheckoutItem = {
   slug: string;
@@ -28,7 +34,7 @@ export type CheckoutQuote = {
     contents?: {
       slug: string;
       name: string;
-      presentation: ProductPresentation;
+      presentation: BundlePresentation;
       quantity: number;
     }[];
   }[];
@@ -40,6 +46,7 @@ export type CheckoutQuote = {
 export function quoteCheckout(
   items: readonly CheckoutItem[],
   language: Language,
+  catalog: CommerceCatalog = { products, promotions: [...promotions] },
 ): CheckoutQuote {
   if (!Array.isArray(items) || items.length === 0 || items.length > 50)
     throw new Error('invalid_cart');
@@ -60,7 +67,7 @@ export function quoteCheckout(
     if (seen.has(key)) throw new Error('invalid_cart');
     seen.add(key);
 
-    const product = products.find((entry) => entry.slug === item.slug);
+    const product = catalog.products.find((entry) => entry.slug === item.slug);
     if (product) {
       if (
         product.hidden ||
@@ -87,21 +94,26 @@ export function quoteCheckout(
       };
     }
 
-    const promotion = promotions.find((entry) => entry.slug === item.slug);
+    const promotion = catalog.promotions.find(
+      (entry) => entry.slug === item.slug,
+    );
     if (
       !promotion ||
       item.presentation !== 'bundle' ||
       !promotion.active ||
       !promotion.available ||
       promotion.hidden ||
-      !isPromotionComponentsAvailable(promotion, products)
+      !isPromotionComponentsAvailable(promotion, catalog.products)
     )
       throw new Error('unavailable_item');
     for (const component of promotion.components) {
-      const componentKey = `${component.slug}:${component.presentation}`;
+      const componentKey = `${component.slug}:${bundleStockPresentation(component.presentation)}`;
       demand.set(
         componentKey,
-        (demand.get(componentKey) || 0) + component.quantity * item.quantity,
+        (demand.get(componentKey) || 0) +
+          component.quantity *
+            item.quantity *
+            bundleStockUnits(component.presentation),
       );
     }
     return {
@@ -112,14 +124,16 @@ export function quoteCheckout(
       unitPriceCents: promotion.priceCents,
       contents: promotion.components.map((component) => ({
         ...component,
-        name: products.find((product) => product.slug === component.slug)!.name,
+        name: catalog.products.find(
+          (product) => product.slug === component.slug,
+        )!.name,
       })),
     };
   });
 
   for (const [key, quantity] of demand) {
     const [slug, presentation] = key.split(':');
-    const product = products.find((entry) => entry.slug === slug);
+    const product = catalog.products.find((entry) => entry.slug === slug);
     if (
       !product ||
       product.stocks[presentation as ProductPresentation] < quantity

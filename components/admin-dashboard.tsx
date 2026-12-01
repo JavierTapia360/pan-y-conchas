@@ -2,8 +2,31 @@
 
 import Image from 'next/image';
 import Link from '@/components/static-link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminPromotionEditor } from '@/components/admin-promotion-editor';
+import {
+  AdminInteractions,
+  discardChanges,
+  useAdminInteractions,
+} from '@/components/admin-interactions';
+import {
+  Package,
+  ShoppingBag,
+  Tags,
+  Layers,
+  Mail,
+  ChartNoAxesCombined,
+  ExternalLink,
+  ShieldCheck,
+} from 'lucide-react';
 import { AdminProductEditor } from '@/components/admin-product-editor';
+import { AdminAccess } from '@/components/admin-access';
+import { AdminOrdersPanel } from '@/components/admin-orders-panel';
+import { assets } from '@/data/assets';
+import {
+  fetchCommerceCatalog,
+  currentCommerceCatalog,
+} from '@/lib/commerce-store';
 import { useCatalogStore } from '@/components/catalog-provider';
 import {
   adminPresentationOrder,
@@ -14,7 +37,6 @@ import { waxPresentationOrder } from '@/data/wax';
 import { getCatalogPresentationLabel } from '@/data/catalog-cart';
 import { useWaxProduct } from '@/hooks/use-wax-product';
 import { usePromotionStore } from '@/components/promotion-provider';
-import type { PromotionSettings } from '@/data/promotion';
 import { mediaLibrary } from '@/lib/media-library';
 import {
   LOCAL_ADMIN_EVENT,
@@ -27,15 +49,48 @@ import {
   type LocalMessage,
 } from '@/lib/local-admin-store';
 
-type Tab = 'products' | 'promotion' | 'wax' | 'messages' | 'metrics';
+type Tab = 'orders' | 'products' | 'promotion' | 'wax' | 'messages' | 'metrics';
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
-const tabs: { id: Tab; label: string }[] = [
-  { id: 'products', label: 'Catálogo Exclusive Drop' },
-  { id: 'promotion', label: 'Super Promoción' },
-  { id: 'wax', label: 'Wax' },
-  { id: 'messages', label: 'Mensajes' },
-  { id: 'metrics', label: 'Analytics' },
-];
+const tabs = [
+  {
+    id: 'orders',
+    label: 'Pedidos',
+    description: 'Consulta pagos, datos de entrega y el avance de cada envío.',
+    icon: Package,
+  },
+  {
+    id: 'products',
+    label: 'Productos',
+    description:
+      'Gestiona precios en USD, existencias, fotos y textos de Exclusive Drop.',
+    icon: ShoppingBag,
+  },
+  {
+    id: 'promotion',
+    label: 'Promociones',
+    description: 'Edita los paquetes y revisa cómo se publican en la tienda.',
+    icon: Tags,
+  },
+  {
+    id: 'wax',
+    label: 'Wax · consulta',
+    description: 'Consulta las presentaciones de Wax. Su venta sigue pausada.',
+    icon: Layers,
+  },
+  {
+    id: 'messages',
+    label: 'Mensajes locales',
+    description:
+      'Solo formularios enviados desde este navegador. No es una bandeja global.',
+    icon: Mail,
+  },
+  {
+    id: 'metrics',
+    label: 'Actividad local',
+    description: 'Actividad registrada con consentimiento en este navegador.',
+    icon: ChartNoAxesCombined,
+  },
+] as const;
 const cloneProduct = (product: Product): Product =>
   JSON.parse(JSON.stringify(product)) as Product;
 
@@ -51,23 +106,70 @@ function summarize(entries: LocalAnalyticsEntry[], key: 'event' | 'path') {
 }
 
 export function AdminDashboard() {
+  return (
+    <AdminInteractions>
+      <AdminAccess>
+        <ProtectedAdminDashboard />
+      </AdminAccess>
+    </AdminInteractions>
+  );
+}
+
+function ProtectedAdminDashboard() {
   const { products, saveProduct } = useCatalogStore();
+  const guard = useAdminInteractions();
+  const [catalogState, setCatalogState] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading');
+  const [productFilter, setProductFilter] = useState('all');
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [promotionPending, setPromotionPending] = useState({
+    dirty: false,
+    busy: false,
+  });
   const waxProduct = useWaxProduct();
-  const { promotion, savePromotion } = usePromotionStore();
-  const [tab, setTab] = useState<Tab>('products');
+  const { promotions, savePromotion } = usePromotionStore();
+  const [tab, setTab] = useState<Tab>('orders');
   const [query, setQuery] = useState('');
+  const [orderDirty, setOrderDirty] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
-  const [notice, setNotice] = useState('Datos locales listos.');
+  const [notice, setNotice] = useState('Sin cambios pendientes.');
+  const [editingVersion, setEditingVersion] = useState(0);
+  const [editorEpoch, setEditorEpoch] = useState(0);
+  const onPromotionPending = useCallback(
+    (dirty: boolean, busy: boolean) => setPromotionPending({ dirty, busy }),
+    [],
+  );
   const [messages, setMessages] = useState<LocalMessage[]>([]);
   const [analytics, setAnalytics] = useState<LocalAnalyticsEntry[]>([]);
-  const [promotionDraft, setPromotionDraft] =
-    useState<PromotionSettings>(promotion);
-
+  const pending =
+    orderDirty ||
+    promotionPending.dirty ||
+    saveState === 'dirty' ||
+    saveState === 'error';
+  const saving =
+    uploading || orderBusy || promotionPending.busy || saveState === 'saving';
   useEffect(() => {
-    queueMicrotask(() => setPromotionDraft(promotion));
-  }, [promotion]);
-
+    guard.updatePending({ dirty: pending, busy: saving });
+  }, [guard, pending, saving]);
+  useEffect(() => {
+    void fetchCommerceCatalog()
+      .then(() => setCatalogState('ready'))
+      .catch(() => setCatalogState('error'));
+  }, []);
+  async function changeTab(next: Tab) {
+    if (next === tab || saving) return;
+    if (pending && !(await guard.confirm(discardChanges))) return;
+    setOrderDirty(false);
+    setPromotionPending({ dirty: false, busy: false });
+    setSaveState('idle');
+    setEditing(null);
+    setNotice('Sin cambios pendientes.');
+    setTab(next);
+    setQuery('');
+  }
   useEffect(() => {
     const refresh = () => {
       setMessages(readLocalMessages());
@@ -88,17 +190,25 @@ export function AdminDashboard() {
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (saveState === 'dirty') event.preventDefault();
+      if (pending) event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [saveState]);
+  }, [pending]);
 
-  const filteredProducts = products.filter((product) =>
-    [product.name, product.slug]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+  const filteredProducts = products.filter(
+    (product) =>
+      (productFilter === 'all' ||
+        (productFilter === 'hidden'
+          ? product.hidden
+          : !product.hidden &&
+            (productFilter === 'available'
+              ? product.available
+              : !product.available))) &&
+      [product.name, product.slug]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   );
   const filteredMessages = messages.filter((message) =>
     [message.name, message.email, message.subject, message.message]
@@ -119,14 +229,26 @@ export function AdminDashboard() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [analytics]);
 
-  function openEditor(product: Product) {
+  async function openEditor(product: Product, confirmed = false) {
+    if (saving) return;
+    if (
+      !confirmed &&
+      (saveState === 'dirty' || saveState === 'error') &&
+      !(await guard.confirm(discardChanges))
+    )
+      return;
+    setEditingVersion(
+      currentCommerceCatalog().versions?.['product:' + product.slug] || 0,
+    );
+    setEditorEpoch((v) => v + 1);
     setEditing(cloneProduct(product));
     setSaveState('idle');
-    setNotice('Editando copia local.');
+    setNotice('Sin cambios pendientes.');
+    window.scrollTo({ top: 0 });
   }
 
   async function saveDraft() {
-    if (!editing) return;
+    if (!editing || saving || !pending) return;
     const invalidStock = Object.values(editing.stocks).some(
       (stock) => !Number.isInteger(stock) || stock < 0,
     );
@@ -146,7 +268,7 @@ export function AdminDashboard() {
       return;
     }
     setSaveState('saving');
-    setNotice('Guardando en este navegador…');
+    setNotice('Guardando en el backend…');
     await new Promise<void>((resolve) =>
       window.requestAnimationFrame(() => resolve()),
     );
@@ -161,13 +283,18 @@ export function AdminDashboard() {
         available: Object.values(editing.stocks).some((stock) => stock > 0),
         updatedAt: new Date().toISOString(),
       };
-      saveProduct(next);
+      await saveProduct(next, editingVersion);
+      setEditingVersion(
+        currentCommerceCatalog().versions?.['product:' + next.slug] || 0,
+      );
       setEditing(cloneProduct(next));
       setSaveState('saved');
-      setNotice('Guardado localmente en este navegador.');
+      setNotice('Producto guardado. Los cambios ya se aplican en la tienda.');
     } catch {
       setSaveState('error');
-      setNotice('No se pudo guardar. Revisa el almacenamiento del navegador.');
+      setNotice(
+        'No se pudo guardar. Revisa la conexión o vuelve a abrir el producto si cambió en otra sesión.',
+      );
     }
   }
 
@@ -183,40 +310,72 @@ export function AdminDashboard() {
   return (
     <main className="admin-shell">
       <aside className="admin-sidebar">
-        <div>
+        <div className="admin-brand">
           <Image
-            src="/assets/brand/logo-circular-oficial-cuatesfarmz.jpg"
+            src={assets.extras.logo}
             alt="CUATESFARMZ"
-            width={1254}
-            height={1254}
-            priority
+            width={72}
+            height={72}
           />
-          <b>ADMIN / LOCAL</b>
+          <span>
+            <b>CUATESFARMZ</b>
+            <small>Panel de administración</small>
+          </span>
         </div>
         <nav aria-label="Secciones del administrador">
-          {tabs.map((item) => (
+          <p className="admin-nav-caption">Tienda</p>
+          {tabs.slice(0, 3).map((item) => (
             <button
+              type="button"
               key={item.id}
+              aria-current={tab === item.id ? 'page' : undefined}
               className={tab === item.id ? 'active' : ''}
-              onClick={() => {
-                setTab(item.id);
-                setQuery('');
-              }}
+              disabled={saving}
+              onClick={() => void changeTab(item.id)}
             >
-              {item.label}
+              <item.icon size={18} />
+              <span>{item.label}</span>
             </button>
           ))}
+          <details className="admin-extra-tools">
+            <summary>Otras herramientas</summary>
+            {tabs.slice(3).map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                aria-current={tab === item.id ? 'page' : undefined}
+                className={tab === item.id ? 'active' : ''}
+                disabled={saving}
+                onClick={() => void changeTab(item.id)}
+              >
+                <item.icon size={18} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </details>
         </nav>
-        <Link prefetch={false} href="/" target="_blank">
-          Ver sitio
+        <Link
+          className="admin-store-link"
+          prefetch={false}
+          href="/"
+          target="_blank"
+        >
+          <ExternalLink size={16} />
+          Abrir tienda
         </Link>
+        <p className="admin-private-note">
+          <ShieldCheck size={14} /> Acceso privado
+        </p>
       </aside>
 
       <section className="admin-main">
         <header>
           <div>
-            <p>CUATESFARMZ / ADMIN LOCAL</p>
+            <p>CUATESFARMZ / ADMIN PRIVADO</p>
             <h1>{tabs.find((item) => item.id === tab)?.label}</h1>
+            <p className="admin-page-description">
+              {tabs.find((item) => item.id === tab)?.description}
+            </p>
           </div>
           <div className="admin-notice">
             <output
@@ -225,7 +384,13 @@ export function AdminDashboard() {
               }
               aria-live="polite"
             >
-              {notice}
+              {uploading
+                ? 'Subiendo foto…'
+                : saving
+                  ? 'Procesando…'
+                  : pending
+                    ? 'Cambios sin guardar'
+                    : notice}
             </output>
             {tab === 'products' || tab === 'messages' ? (
               <input
@@ -233,30 +398,86 @@ export function AdminDashboard() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar…"
+                disabled={Boolean(editing)}
                 aria-label="Buscar en esta sección"
               />
             ) : null}
           </div>
         </header>
 
-        <aside className="admin-local-banner">
-          <strong>ALMACENAMIENTO LOCAL</strong>
-          <p>
-            Los cambios se guardan únicamente en este navegador y se reflejan
-            inmediatamente en el storefront de este mismo dispositivo. No hay
-            backend ni base de datos.
-          </p>
-        </aside>
-
-        {tab === 'products' ? (
-          <section className="admin-products-view">
+        {tab === 'orders' ? (
+          <AdminOrdersPanel
+            onDirtyChange={setOrderDirty}
+            onBusyChange={setOrderBusy}
+          />
+        ) : null}
+        {tab === 'messages' || tab === 'metrics' ? (
+          <aside className="admin-local-banner">
+            <strong>Solo este navegador</strong>
+            <p>
+              Estos datos no incluyen la actividad de otros dispositivos ni las
+              órdenes del backend.
+            </p>
+          </aside>
+        ) : null}
+        {(tab === 'products' || tab === 'promotion') &&
+        catalogState !== 'ready' ? (
+          <div className="admin-data-state">
+            {catalogState === 'loading' ? (
+              <output>Cargando catálogo guardado…</output>
+            ) : (
+              <>
+                <h2>No se pudo cargar el catálogo</h2>
+                <p>
+                  Comprueba la conexión antes de editar. Los cambios guardados
+                  están a salvo.
+                </p>
+                <button
+                  className="admin-secondary-button"
+                  onClick={() => {
+                    setCatalogState('loading');
+                    void fetchCommerceCatalog()
+                      .then(() => setCatalogState('ready'))
+                      .catch(() => setCatalogState('error'));
+                  }}
+                >
+                  Reintentar
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
+        {tab === 'products' && catalogState === 'ready' ? (
+          <section
+            className="admin-products-view"
+            data-editing={Boolean(editing)}
+          >
+            {!editing ? (
+              <div className="admin-catalog-toolbar">
+                <span>
+                  {filteredProducts.length} de {products.length} productos
+                </span>
+                <label>
+                  Mostrar
+                  <select
+                    value={productFilter}
+                    onChange={(e) => setProductFilter(e.target.value)}
+                  >
+                    <option value="all">Todos</option>
+                    <option value="available">Disponibles</option>
+                    <option value="sold-out">Agotados</option>
+                    <option value="hidden">Ocultos</option>
+                  </select>
+                </label>
+              </div>
+            ) : null}
             <div className="admin-product-list">
               {filteredProducts.map((product) => {
                 const status = product.hidden
-                  ? 'HIDDEN'
+                  ? 'Oculto'
                   : product.available
-                    ? 'AVAILABLE'
-                    : 'SOLD OUT';
+                    ? 'Disponible'
+                    : 'Agotado';
                 return (
                   <article key={product.slug}>
                     <div className="admin-product-row">
@@ -272,9 +493,7 @@ export function AdminDashboard() {
                           <span>{product.slug}</span>
                         </div>
                       </div>
-                      <strong
-                        className={`admin-stock-status ${status.toLowerCase().replaceAll(' ', '-')}`}
-                      >
+                      <strong className="admin-status-pill" data-state={status}>
                         {status}
                       </strong>
                       <div className="admin-row-variants">
@@ -290,7 +509,8 @@ export function AdminDashboard() {
                       <button
                         className="admin-edit"
                         type="button"
-                        onClick={() => openEditor(product)}
+                        aria-label={`Editar ${product.name}`}
+                        onClick={() => void openEditor(product)}
                       >
                         Editar
                       </button>
@@ -298,13 +518,41 @@ export function AdminDashboard() {
                   </article>
                 );
               })}
+              {!filteredProducts.length ? (
+                <div className="admin-data-state">
+                  <h2>No se encontraron productos</h2>
+                  <p>Prueba con otro nombre o cambia el filtro.</p>
+                </div>
+              ) : null}
             </div>
             {editing ? (
               <AdminProductEditor
-                key={editing.slug}
+                key={editing.slug + ':' + editingVersion + ':' + editorEpoch}
                 product={editing}
                 media={mediaLibrary}
                 saving={saveState === 'saving'}
+                dirty={pending}
+                notice={notice}
+                failed={saveState === 'error'}
+                uploading={uploading}
+                onUploadChange={setUploading}
+                onReload={async () => {
+                  if (pending && !(await guard.confirm(discardChanges))) return;
+                  setSaveState('saving');
+                  setNotice('Cargando la versión guardada…');
+                  try {
+                    await fetchCommerceCatalog();
+                    const next = currentCommerceCatalog().products.find(
+                      (p) => p.slug === editing.slug,
+                    );
+                    if (next) await openEditor(next, true);
+                  } catch {
+                    setSaveState('error');
+                    setNotice(
+                      'No se pudo recargar. Comprueba la conexión e inténtalo otra vez.',
+                    );
+                  }
+                }}
                 onPatch={(patch) => {
                   setEditing((current) =>
                     current ? { ...current, ...patch } : current,
@@ -313,7 +561,8 @@ export function AdminDashboard() {
                   setNotice('Cambios sin guardar.');
                 }}
                 onSave={saveDraft}
-                onCancel={() => {
+                onCancel={async () => {
+                  if (pending && !(await guard.confirm(discardChanges))) return;
                   setEditing(null);
                   setSaveState('idle');
                   setNotice('Edición cancelada.');
@@ -323,127 +572,16 @@ export function AdminDashboard() {
           </section>
         ) : null}
 
-        {tab === 'promotion' ? (
-          <section className="admin-promotion-view">
-            <form
-              className="admin-promotion-card"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (
-                  !Number.isInteger(promotionDraft.priceCents) ||
-                  promotionDraft.priceCents < 0
-                ) {
-                  setSaveState('error');
-                  setNotice('El precio promocional no es válido.');
-                  return;
-                }
-                try {
-                  const next = {
-                    ...promotionDraft,
-                    updatedAt: new Date().toISOString(),
-                  };
-                  savePromotion(next);
-                  setPromotionDraft(next);
-                  setSaveState('saved');
-                  setNotice('Promoción guardada localmente en este navegador.');
-                } catch {
-                  setSaveState('error');
-                  setNotice('No se pudo guardar la promoción.');
-                }
-              }}
-            >
-              <header>
-                <div>
-                  <p className="section-kicker">PAQUETE / PROMOCIÓN</p>
-                  <h2>{promotionDraft.names.es}</h2>
-                </div>
-                <strong
-                  className={`admin-stock-status ${promotionDraft.available ? 'available' : 'sold-out'}`}
-                >
-                  {promotionDraft.available ? 'AVAILABLE' : 'SOLD OUT'}
-                </strong>
-              </header>
-              <div className="admin-promotion-layout">
-                <Image
-                  src={promotionDraft.image}
-                  alt="Arte de la Super Promoción"
-                  width={1254}
-                  height={1254}
-                />
-                <div>
-                  <p>CEREAL MILK · 1 Oz</p>
-                  <p>BUBBLEGUM GELATO · 1/2 Oz</p>
-                  <label>
-                    <span>Precio del paquete (USD)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      inputMode="decimal"
-                      value={(promotionDraft.priceCents / 100).toFixed(2)}
-                      onChange={(event) => {
-                        const value = Number(event.target.value);
-                        if (Number.isFinite(value) && value >= 0)
-                          setPromotionDraft((current) => ({
-                            ...current,
-                            priceCents: Math.round(value * 100),
-                          }));
-                        setSaveState('dirty');
-                        setNotice('Cambios sin guardar.');
-                      }}
-                    />
-                  </label>
-                  <div className="admin-promotion-flags">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={promotionDraft.active}
-                        onChange={(event) => {
-                          setPromotionDraft((current) => ({
-                            ...current,
-                            active: event.target.checked,
-                          }));
-                          setSaveState('dirty');
-                        }}
-                      />{' '}
-                      Activa
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={promotionDraft.available}
-                        onChange={(event) => {
-                          setPromotionDraft((current) => ({
-                            ...current,
-                            available: event.target.checked,
-                          }));
-                          setSaveState('dirty');
-                        }}
-                      />{' '}
-                      Available
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={promotionDraft.hidden}
-                        onChange={(event) => {
-                          setPromotionDraft((current) => ({
-                            ...current,
-                            hidden: event.target.checked,
-                          }));
-                          setSaveState('dirty');
-                        }}
-                      />{' '}
-                      Hidden
-                    </label>
-                  </div>
-                  <button className="button button-dark" type="submit">
-                    Guardar promoción
-                  </button>
-                </div>
-              </div>
-            </form>
-          </section>
+        {tab === 'promotion' && catalogState === 'ready' ? (
+          <AdminPromotionEditor
+            promotions={promotions}
+            products={products}
+            onSave={savePromotion}
+            versionFor={(slug) =>
+              currentCommerceCatalog().versions?.['promotion:' + slug] || 0
+            }
+            onPending={onPromotionPending}
+          />
         ) : null}
 
         {tab === 'wax' ? (
@@ -452,16 +590,15 @@ export function AdminDashboard() {
               <header>
                 <div>
                   <p className="section-kicker">PRODUCTO / WAX</p>
-                  <h2>Disponibilidad manual</h2>
+                  <h2>Venta pausada</h2>
                 </div>
                 <strong className="admin-stock-status coming-soon">
-                  COMING SOON
+                  Próximamente
                 </strong>
               </header>
               <p>
-                WAX está fijado como COMING SOON en esta versión. No se muestra
-                una acción pública de compra y cualquier línea antigua se retira
-                del carrito automáticamente.
+                Wax no está a la venta. Esta sección es de consulta y no
+                modifica su disponibilidad ni sus precios.
               </p>
               <div className="admin-wax-packages">
                 {waxPresentationOrder.map((presentation) => (
@@ -493,7 +630,13 @@ export function AdminDashboard() {
                 <article key={message.id}>
                   <header>
                     <div>
-                      <span>{message.status}</span>
+                      <span>
+                        {message.status === 'NEW'
+                          ? 'Nuevo'
+                          : message.status === 'READ'
+                            ? 'Leído'
+                            : 'Archivado'}
+                      </span>
                       <time dateTime={message.createdAt}>
                         {new Intl.DateTimeFormat('es-MX', {
                           dateStyle: 'medium',

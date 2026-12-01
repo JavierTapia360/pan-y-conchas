@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import { ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
@@ -14,10 +14,38 @@ import {
   isPromotionComponentsAvailable,
   toPromotionCartProduct,
 } from '@/data/catalog-cart';
-import { PROMOTION_PRESENTATION } from '@/data/promotion';
-import { productPresentationLabels } from '@/data/products';
+import {
+  PROMOTION_PRESENTATION,
+  getBundlePresentationLabel,
+} from '@/data/promotion';
 
 export function PromotionDetail({ slug }: { slug: string }) {
+  const { promotions } = usePromotionStore();
+  const { language } = useLanguage();
+  const promotion = promotions.find((item) => item.slug === slug);
+  if (!promotion)
+    return (
+      <div className="product-page">
+        <SiteHeader />
+        <main className="page-hero">
+          <h1>
+            {language === 'es' ? 'Paquete no disponible' : 'Pack unavailable'}
+          </h1>
+          <p>
+            {language === 'es'
+              ? 'No se pudo cargar este paquete. Vuelve al catálogo y comprueba su disponibilidad.'
+              : 'This pack could not be loaded. Return to the catalog to check availability.'}
+          </p>
+          <Link className="button button-dark" href="/flower">
+            {language === 'es' ? 'Volver al catálogo' : 'Back to catalog'}
+          </Link>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  return <AvailablePromotionDetail key={promotion.slug} slug={slug} />;
+}
+function AvailablePromotionDetail({ slug }: { slug: string }) {
   const { language, copy } = useLanguage();
   const { promotions } = usePromotionStore();
   const promotion = promotions.find((item) => item.slug === slug)!;
@@ -41,10 +69,9 @@ export function PromotionDetail({ slug }: { slug: string }) {
       <main className="detail-layout promotion-detail-layout">
         <section className="detail-gallery" aria-label={copy.product.gallery}>
           <div className="detail-main promotion-detail-image">
-            <Image
-              src={promotion.image}
+            <PromotionArtwork
+              promotion={promotion}
               alt={`${promotion.names[language]}: ${promotion.descriptions[language]}`}
-              fill
               priority
               sizes="(max-width: 900px) 100vw, 58vw"
             />
@@ -72,8 +99,8 @@ export function PromotionDetail({ slug }: { slug: string }) {
                 <li key={`${component.slug}-${component.presentation}`}>
                   <strong>{product?.name || component.slug}</strong>
                   <span>
-                    {component.quantity}{' '}
-                    {productPresentationLabels[component.presentation]}
+                    {component.quantity} ×{' '}
+                    {getBundlePresentationLabel(component.presentation)}
                   </span>
                 </li>
               );

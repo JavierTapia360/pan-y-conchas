@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import {
   Minus,
@@ -120,7 +121,22 @@ export function CatalogCartDrawer() {
                     href={product.href}
                     onClick={() => setOpen(false)}
                   >
-                    <Image src={product.images[0]} alt="" fill sizes="112px" />
+                    <span className="catalog-line-art">
+                      {product.promotion?.gallery?.length ? (
+                        <PromotionArtwork
+                          promotion={product.promotion}
+                          alt=""
+                          sizes="112px"
+                        />
+                      ) : (
+                        <Image
+                          src={product.images[0]}
+                          alt=""
+                          fill
+                          sizes="112px"
+                        />
+                      )}
+                    </span>
                   </Link>
                   <div>
                     <p>

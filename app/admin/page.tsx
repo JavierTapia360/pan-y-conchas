@@ -1,5 +1,4 @@
-import { AdminDashboard } from '@/components/admin-dashboard';
-
+import { notFound } from 'next/navigation';
 export default function Page() {
-  return <AdminDashboard />;
+  notFound();
 }

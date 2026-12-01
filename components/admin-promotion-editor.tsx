@@ -1,0 +1,372 @@
+'use client';
+import { PromotionArtwork } from '@/components/promotion-artwork';
+import { useEffect, useState } from 'react';
+import { ImagePlus, Save, RotateCcw, Truck } from 'lucide-react';
+import {
+  getBundlePresentationLabel,
+  type PromotionSettings,
+} from '@/data/promotion';
+import type { Product } from '@/data/products';
+import {
+  currentCommerceCatalog,
+  fetchCommerceCatalog,
+} from '@/lib/commerce-store';
+import { isPromotionComponentsAvailable } from '@/data/catalog-cart';
+import { AdminMoneyInput } from '@/components/admin-money-input';
+import { AdminMediaUpload } from '@/components/admin-media-upload';
+import {
+  discardChanges,
+  useAdminInteractions,
+} from '@/components/admin-interactions';
+type Props = {
+  promotions: readonly PromotionSettings[];
+  products: Product[];
+  onSave: (value: PromotionSettings, version: number) => Promise<void>;
+  versionFor: (slug: string) => number;
+  onPending: (dirty: boolean, busy: boolean) => void;
+};
+export function AdminPromotionEditor({
+  promotions,
+  products,
+  onSave,
+  versionFor,
+  onPending,
+}: Props) {
+  const { confirm } = useAdminInteractions();
+  const [uploading, setUploading] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [selected, setSelected] = useState(promotions[0].slug);
+  const [draft, setDraft] = useState(() => structuredClone(promotions[0]));
+  const [version, setVersion] = useState(() => versionFor(promotions[0].slug));
+  const [resetKey, setResetKey] = useState(0);
+  const [dirty, setDirty] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState('');
+  useEffect(
+    () => onPending(dirty, busy || uploading || reloading),
+    [dirty, busy, uploading, reloading, onPending],
+  );
+  const patch = (changes: Partial<PromotionSettings>) => {
+    setDraft((current) => ({ ...current, ...changes }));
+    setDirty(true);
+    setError('');
+    setNotice('');
+  };
+  async function choose(slug: string) {
+    if (busy || uploading || reloading || slug === selected) return;
+    if (dirty && !(await confirm(discardChanges))) return;
+    const next = promotions.find((p) => p.slug === slug)!;
+    setSelected(slug);
+    setDraft(structuredClone(next));
+    setVersion(versionFor(slug));
+    setDirty(false);
+    setError('');
+    setNotice('');
+  }
+  async function reset() {
+    if (dirty && !(await confirm(discardChanges))) return;
+    if (busy || uploading || reloading) return;
+    setReloading(true);
+    try {
+      await fetchCommerceCatalog();
+    } catch {
+      setError(
+        'No se pudo recargar. Comprueba la conexión e inténtalo otra vez.',
+      );
+      setReloading(false);
+      return;
+    }
+    setReloading(false);
+    const next = currentCommerceCatalog().promotions.find(
+      (p) => p.slug === selected,
+    )!;
+    setDraft(structuredClone(next));
+    setVersion(versionFor(selected));
+    setDirty(false);
+    setError('');
+    setResetKey((v) => v + 1);
+    setNotice('Se cargó la última versión guardada.');
+  }
+  const componentsAvailable = isPromotionComponentsAvailable(draft, products);
+  const state = !draft.active
+    ? 'Pausada'
+    : draft.hidden
+      ? 'Oculta'
+      : !draft.available || !componentsAvailable
+        ? 'Agotada'
+        : 'Publicada';
+  return (
+    <section className="admin-promotions-workspace">
+      <div className="admin-promotion-selector" aria-label="Elegir promoción">
+        {promotions.map((p, index) => (
+          <button
+            type="button"
+            aria-pressed={p.slug === selected}
+            key={p.slug}
+            disabled={busy || uploading || reloading}
+            onClick={() => void choose(p.slug)}
+          >
+            <PromotionArtwork promotion={p} alt="" sizes="60px" />
+            <span>
+              <small>Paquete {index + 1}</small>
+              <strong>{p.names.es}</strong>
+              <b>${(p.priceCents / 100).toFixed(2)} USD</b>
+            </span>
+          </button>
+        ))}
+      </div>
+      <form
+        className="admin-promotion-card"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy || uploading || reloading || !dirty) return;
+          if (
+            !Number.isInteger(draft.priceCents) ||
+            draft.priceCents <= 0 ||
+            draft.priceCents > 10000000
+          ) {
+            setError(
+              'Introduce un precio mayor que cero y de hasta $100,000.00 USD.',
+            );
+            return;
+          }
+          setBusy(true);
+          setError('');
+          setNotice('');
+
+          try {
+            await onSave(draft, version);
+            setVersion(versionFor(selected));
+            setDirty(false);
+            setNotice(
+              'Promoción guardada. Los cambios ya se aplican en la tienda.',
+            );
+          } catch (e) {
+            setError(
+              e instanceof Error && e.message === 'version_conflict'
+                ? 'Esta promoción cambió en otra sesión. Recarga la versión guardada antes de volver a editar.'
+                : 'No se pudo guardar. Tus cambios siguen aquí; comprueba la conexión e inténtalo otra vez.',
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <header className="admin-editor-head">
+          <div>
+            <p>Editar promoción</p>
+            <h2>{promotions.find((p) => p.slug === selected)?.names.es}</h2>
+          </div>
+          <span className="admin-status-pill" data-state={state}>
+            {state}
+          </span>
+        </header>
+        <fieldset
+          disabled={busy || uploading || reloading}
+          className="admin-editable-content"
+        >
+          <legend className="sr-only">Datos de la promoción</legend>
+          <div className="admin-promotion-layout">
+            <aside className="admin-promotion-preview">
+              <PromotionArtwork
+                promotion={{
+                  ...draft,
+                  image:
+                    draft.image ||
+                    promotions.find((p) => p.slug === selected)!.image,
+                }}
+                alt={`Vista previa de ${draft.names.es}`}
+                sizes="(max-width:760px) 90vw,40vw"
+              />
+              <p>
+                Vista previa del arte. Cambiar el precio no modifica los números
+                impresos en la imagen.
+              </p>
+              <AdminMediaUpload
+                disabled={busy || uploading || reloading}
+                onBusyChange={(value) => {
+                  setUploading(value);
+                }}
+                onUploaded={(url) => patch({ image: url, gallery: undefined })}
+              />
+              <details className="admin-advanced">
+                <summary>
+                  <ImagePlus size={16} /> Usar otra URL de imagen
+                </summary>
+                <label>
+                  URL de la imagen
+                  <input
+                    value={draft.image}
+                    required
+                    onChange={(event) =>
+                      patch({ image: event.target.value, gallery: undefined })
+                    }
+                  />
+                </label>
+              </details>
+            </aside>
+            <div className="admin-promotion-fields">
+              <section className="admin-form-group">
+                <h3>Precio y publicación</h3>
+                <div className="admin-promotion-price">
+                  <label htmlFor="admin-promo-price">
+                    Precio del paquete · USD
+                    <AdminMoneyInput
+                      id="admin-promo-price"
+                      key={selected + ':' + version + ':' + resetKey}
+                      cents={draft.priceCents}
+                      required
+                      onChange={(value) => patch({ priceCents: value ?? 0 })}
+                    />
+                  </label>
+                  <span>
+                    <Truck size={16} /> Envío gratis
+                  </span>
+                </div>
+                <div className="admin-toggle-list">
+                  <label htmlFor="admin-promo-active">
+                    <input
+                      id="admin-promo-active"
+                      type="checkbox"
+                      checked={draft.active}
+                      onChange={(e) => patch({ active: e.target.checked })}
+                    />
+                    <span>
+                      Promoción activa
+                      <small>Desactívala para pausar el paquete.</small>
+                    </span>
+                  </label>
+                  <label htmlFor="admin-promo-hidden">
+                    <input
+                      id="admin-promo-hidden"
+                      type="checkbox"
+                      checked={!draft.hidden}
+                      onChange={(e) => patch({ hidden: !e.target.checked })}
+                    />
+                    <span>
+                      Mostrar en la tienda
+                      <small>
+                        Controla si aparece en las secciones de promociones.
+                      </small>
+                    </span>
+                  </label>
+                  <label htmlFor="admin-promo-available">
+                    <input
+                      id="admin-promo-available"
+                      type="checkbox"
+                      checked={draft.available}
+                      onChange={(e) => patch({ available: e.target.checked })}
+                    />
+                    <span>
+                      Permitir compra del paquete
+                      <small>
+                        También requiere existencias de sus productos.
+                      </small>
+                    </span>
+                  </label>
+                </div>
+                {!componentsAvailable ? (
+                  <p className="admin-inline-warning">
+                    Algún producto del paquete no tiene existencias. La
+                    promoción no estará disponible para compra.
+                  </p>
+                ) : null}
+              </section>
+              <section className="admin-form-group">
+                <h3>Contenido del paquete</h3>
+                <ul className="admin-bundle-contents">
+                  {draft.components.map((c) => (
+                    <li key={c.slug}>
+                      {c.quantity} ×{' '}
+                      {products.find((p) => p.slug === c.slug)?.name || c.slug}{' '}
+                      · {getBundlePresentationLabel(c.presentation)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="admin-form-group">
+                <h3>Textos de la tienda</h3>
+                {(['es', 'en'] as const).map((locale) => (
+                  <fieldset className="admin-language-group" key={locale}>
+                    <legend>{locale === 'es' ? 'Español' : 'Inglés'}</legend>
+                    <label>
+                      Nombre
+                      <input
+                        required
+                        maxLength={120}
+                        value={draft.names[locale]}
+                        onChange={(e) =>
+                          patch({
+                            names: { ...draft.names, [locale]: e.target.value },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Descripción
+                      <textarea
+                        required
+                        rows={3}
+                        maxLength={5000}
+                        value={draft.descriptions[locale]}
+                        onChange={(e) =>
+                          patch({
+                            descriptions: {
+                              ...draft.descriptions,
+                              [locale]: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  </fieldset>
+                ))}
+              </section>
+            </div>
+          </div>
+        </fieldset>
+        <footer className="admin-editor-actions">
+          <div aria-live="polite">
+            {error ? (
+              <p role="alert" className="admin-form-error">
+                {error}
+              </p>
+            ) : notice ? (
+              <output className="admin-form-success">{notice}</output>
+            ) : (
+              <p>
+                {dirty
+                  ? 'Tienes cambios sin guardar.'
+                  : 'Estás viendo la versión guardada.'}
+              </p>
+            )}
+          </div>
+          <div>
+            <button
+              className="admin-secondary-button"
+              type="button"
+              disabled={busy || uploading || reloading}
+              onClick={() => void reset()}
+            >
+              <RotateCcw size={16} />
+              {reloading ? 'Recargando…' : 'Recargar guardado'}
+            </button>
+            <button
+              className="admin-primary-button"
+              type="submit"
+              disabled={busy || uploading || reloading || !dirty}
+            >
+              <Save size={16} />
+              {uploading
+                ? 'Subiendo foto…'
+                : busy
+                  ? 'Guardando…'
+                  : 'Guardar promoción'}
+            </button>
+          </div>
+        </footer>
+      </form>
+    </section>
+  );
+}

@@ -8,6 +8,7 @@ import { waxPresentationOrder, type WaxPresentation } from '@/data/wax';
 import type { Language } from '@/lib/language';
 import {
   PROMOTION_PRESENTATION,
+  bundleStockPresentation,
   type PromotionSettings,
 } from '@/data/promotion';
 
@@ -18,6 +19,7 @@ export type CatalogPresentation =
 
 export type CatalogCartProduct = {
   kind: 'flower' | 'wax' | 'bundle';
+  promotion?: PromotionSettings;
   slug: string;
   name: string;
   href: string;
@@ -66,7 +68,7 @@ export function isPromotionComponentsAvailable(
       product &&
       !product.hidden &&
       product.available &&
-      product.stocks[component.presentation] > 0,
+      product.stocks[bundleStockPresentation(component.presentation)] > 0,
     );
   });
 }
@@ -78,10 +80,11 @@ export function toPromotionCartProduct(
 ): CatalogCartProduct {
   return {
     kind: 'bundle',
+    promotion,
     slug: promotion.slug,
     name: promotion.names[language],
     href: `/flower/${promotion.slug}`,
-    images: [promotion.image],
+    images: promotion.gallery || [promotion.image],
     available:
       promotion.active &&
       promotion.available &&

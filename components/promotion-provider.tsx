@@ -1,5 +1,4 @@
 'use client';
-
 import {
   createContext,
   useCallback,
@@ -9,65 +8,61 @@ import {
   useState,
 } from 'react';
 import {
-  additionalPromotions,
   promotionDefaults,
+  promotions as defaults,
   type PromotionSettings,
 } from '@/data/promotion';
 import {
-  LOCAL_PROMOTION_EVENT,
-  LOCAL_PROMOTION_KEY,
-  readLocalPromotion,
-  writeLocalPromotion,
-} from '@/lib/local-promotion';
-
+  COMMERCE_UPDATED,
+  currentCommerceCatalog,
+  fetchCommerceCatalog,
+  saveCommerceSetting,
+} from '@/lib/commerce-store';
 type PromotionContextValue = {
   promotion: PromotionSettings;
   promotions: readonly PromotionSettings[];
-  savePromotion: (promotion: PromotionSettings) => void;
+  savePromotion: (
+    promotion: PromotionSettings,
+    version?: number,
+  ) => Promise<void>;
 };
-
 const PromotionContext = createContext<PromotionContextValue | null>(null);
-
 export function PromotionProvider({ children }: { children: React.ReactNode }) {
-  const [promotion, setPromotion] =
-    useState<PromotionSettings>(promotionDefaults);
-  const refresh = useCallback(() => setPromotion(readLocalPromotion()), []);
-
+  const [promotions, setPromotions] = useState<PromotionSettings[]>([
+    ...defaults,
+  ]);
+  const refresh = useCallback(() => {
+    void fetchCommerceCatalog()
+      .then((catalog) => setPromotions(catalog.promotions))
+      .catch(() => {});
+  }, []);
   useEffect(() => {
-    queueMicrotask(refresh);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === LOCAL_PROMOTION_KEY) refresh();
-    };
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(LOCAL_PROMOTION_EVENT, refresh);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener(LOCAL_PROMOTION_EVENT, refresh);
-    };
+    refresh();
+    const update = () => setPromotions(currentCommerceCatalog().promotions);
+    window.addEventListener(COMMERCE_UPDATED, update);
+    return () => window.removeEventListener(COMMERCE_UPDATED, update);
   }, [refresh]);
-
   const value = useMemo(
     () => ({
-      promotion,
-      promotions: [promotion, ...additionalPromotions],
-      savePromotion(next: PromotionSettings) {
-        writeLocalPromotion(next);
-        setPromotion(next);
+      promotions,
+      promotion:
+        promotions.find((p) => p.slug === promotionDefaults.slug) ||
+        promotionDefaults,
+      async savePromotion(promotion: PromotionSettings, version?: number) {
+        await saveCommerceSetting('promotion', promotion, version);
+        setPromotions(currentCommerceCatalog().promotions);
       },
     }),
-    [promotion],
+    [promotions],
   );
-
   return (
     <PromotionContext.Provider value={value}>
       {children}
     </PromotionContext.Provider>
   );
 }
-
 export function usePromotionStore() {
   const context = useContext(PromotionContext);
-  if (!context)
-    throw new Error('usePromotionStore must be used inside PromotionProvider');
+  if (!context) throw new Error('PromotionProvider required');
   return context;
 }

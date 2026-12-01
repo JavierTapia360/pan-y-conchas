@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import { ShoppingBag } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
@@ -33,10 +33,9 @@ export function PromotionCard({ promotion }: { promotion: PromotionSettings }) {
         className="product-image"
         style={{ viewTransitionName: `product-${promotion.slug}` }}
       >
-        <Image
-          src={promotion.image}
+        <PromotionArtwork
+          promotion={promotion}
           alt={`${promotion.names[language]} CUATESFARMZ`}
-          fill
           sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
         />
         <span className="promotion-badge">

@@ -1,11 +1,35 @@
-# Local Admin guide
+# Administración privada
 
-Open `/admin`. There is no login because there is no server or shared database in this phase.
+La ruta del panel se genera con 24 bytes aleatorios. En esta instalación su dirección local se conserva en `.env.admin-route`, fuera de Git. No aparece en navegación ni sitemap; `/admin` y `/admin/login` devuelven 404. La ruta discreta es complementaria: todas las API privadas requieren una sesión autenticada en el servidor.
 
-The top notice explains that all changes are stored only in the current browser. Product editing supports name, bilingual descriptions, Featured/Hidden, prices and integer stock per presentation, gallery order, main image, mobile image and the product's official video.
+## Acceso
 
-Choose **Edit**, make changes, then choose **Save changes**. Save success appears only after `localStorage` accepts the write. Cancel discards the draft. A stock value of zero marks only that presentation sold out; the product becomes generally sold out when all three presentations reach zero.
+La contraseña se valida mediante scrypt en el servidor. Solo se conserva su hash, nunca el texto original. La sesión dura cuatro horas: cookie HttpOnly/SameSite=Strict, Secure en HTTPS, identificador aleatorio almacenado únicamente como hash en Postgres. Las escrituras exigen origen propio y token CSRF. Hay un límite de diez intentos por IP cada quince minutos. Cerrar sesión revoca el identificador; cambiar el hash invalida las sesiones anteriores.
 
-Messages and consented metrics are local views of browser-only data. **View site** opens the same storefront data in a new tab on the same device.
+No se necesita publicar ni guardar la contraseña en Git. `.env.admin-local` contiene exclusivamente la conexión restringida del panel, el nombre interno del administrador y el hash. Está ignorado y tiene permisos de archivo 0600. En Netlify estas variables deben configurarse como privadas del servidor antes de desplegar; nunca con prefijo `NEXT_PUBLIC_`.
 
-Clearing site data resets the local edits to the defaults in `data/products.ts`.
+## Pedidos y envíos
+
+El panel comienza en el entorno de pruebas, separado de producción. Las órdenes de prueba no deben enviarse. Permite buscar por folio, cliente, correo, producto o seguimiento; filtrar pago/preparación y consultar el detalle completo. Incluye destinatario, domicilio, departamento, teléfono, correo, productos, presentaciones, cantidades, contenido de promociones y totales en USD.
+
+Los estados operativos son Por preparar, En preparación, Enviado, Entregado y Cancelado. Preparar/enviar/entregar exige pago confirmado; enviar/entregar también exige transportista y número de seguimiento. Se pueden registrar enlace HTTPS, notas internas y correcciones de entrega, conservando el domicilio original del pago. Cada cambio queda fechado en un historial. Las versiones evitan que dos sesiones sobrescriban cambios silenciosamente.
+
+El botón de impresión prepara una hoja con el contenido y dirección del pedido seleccionado; no compra etiquetas ni envía mensajes. La exportación CSV contiene solo la página actual. Cancelar preparación no reembolsa el pago. El panel no puede marcar un pago como pagado, modificar sus importes ni borrar órdenes.
+
+## Catálogo y promociones
+
+Los controles existentes permiten editar nombre, descripciones ES/EN, destacado/oculto, orden, precios en USD, stock por presentación y galería. Las promociones y el paquete Test Run tienen selección independiente, arte, textos, precio y visibilidad. Los formularios muestran los cambios pendientes, bloquean acciones durante una subida/guardado y piden confirmación antes de descartar. Los importes admiten centavos y coma decimal. Los cambios se guardan en Postgres y se comparten con el escaparate y la cotización del checkout. No se alteraron los precios por instalar este panel. Los videos originales permanecen en sus rutas. El editor permite comprobar su reproducción sin cambiar el archivo asignado.
+
+Las fotos se pueden elegir de la biblioteca existente, usar URL HTTPS o subir PNG/JPG/WebP de hasta 4 MB. Se validan tipo y firma del archivo. Su URL es pública para que el escaparate pueda mostrarla; el archivo se guarda en la galería/promoción al guardar el formulario. Los videos continúan como archivos originales de `public/assets`, sin subirlos a la base de datos. WAX conserva su sección de próxima disponibilidad.
+
+Mensajes y métricas siguen siendo datos locales del navegador y se identifican como tales. No se convierten en mensajes entrantes del servidor con esta actualización.
+
+## Infraestructura y pruebas
+
+La migración `202612010001_admin_orders.sql` crea sesiones, límites, preparación/historial y catálogo/fotos en el esquema privado `cuates_commerce`, con RLS y sin acceso anónimo. `scripts/provision-admin.mjs` aprovisiona una sola vez el rol restringido y el hash: requiere `DATABASE_URL` del propietario y `ADMIN_BOOTSTRAP_PASSWORD` en el entorno del proceso. Se niega a sobrescribir una instalación existente. El rol del panel solo lee órdenes/pagos y escribe sus tablas operativas; el rol de checkout solo lee el catálogo público, sin acceso a sesiones.
+
+Para desarrollar, `npm run dev` y `npm run dev:functions` se ejecutan en terminales separadas. El segundo carga únicamente `.env.orders-runtime` y `.env.admin-local`. Para las pruebas transaccionales: `ADMIN_DB_INTEGRATION=true node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/admin.integration.test.ts`. Sus datos y permisos temporales se revierten al finalizar. Las pruebas del checkout usan el rol restringido y `CUATES_DB_INTEGRATION=true`.
+
+Esta actualización queda local: no implica commit, push ni despliegue. Los cobros permanecen en pruebas.
+
+Test Run contiene cuatro porciones de dulces de 3.5 g (White Gummies, Bubblegum Gelato, Zkittlez y Cereal Milk): 14 g por $65 USD, con envío gratis. Usa las cuatro fotos existentes. Su detalle y el historial de órdenes conservan la presentación `sample3_5g`. Para comprobar disponibilidad, cada porción equivale a un cuarto de la existencia de media Oz de su variedad; la cotización suma esa demanda con las líneas individuales del carrito. No crea precios individuales nuevos ni descuenta inventario automáticamente. Los costos y ganancias de la tabla son internos y no se publican.

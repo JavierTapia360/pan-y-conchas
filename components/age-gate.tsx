@@ -20,6 +20,7 @@ export function AgeGate() {
   const reduceMotion = useReducedMotion();
   useBodyScrollLock(open);
   useEffect(() => {
+    if (window.location.pathname.startsWith('/cf-control-')) return;
     let shouldOpen = true;
     try {
       shouldOpen =

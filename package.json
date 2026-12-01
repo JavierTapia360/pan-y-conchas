@@ -15,7 +15,8 @@
     "test": "vitest run",
     "verify-assets": "node scripts/verify-assets.mjs",
     "verify-content": "node scripts/verify-content.mjs",
-    "qa": "npm run verify-assets && npm run verify-content && npm run lint && npm run typecheck && npm run test && npm run build"
+    "qa": "npm run verify-assets && npm run verify-content && npm run lint && npm run typecheck && npm run test && npm run build",
+    "dev:functions": "tsx scripts/dev-functions.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
@@ -59,6 +60,7 @@
     "oxlint": "1.76.0",
     "oxlint-tsgolint": "7.0.2001",
     "tailwindcss": "4.2.1",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite": "8.0.13",
     "vitest": "^5.0.0",
