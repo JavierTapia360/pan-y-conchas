@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { productPreviewImage } from '@/lib/product-preview';
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/product-detail';
 import { products } from '@/data/products';
@@ -39,13 +40,13 @@ export async function generateMetadata({
     openGraph: {
       title: `${product.name} — CUATESFARMZ`,
       description: product.description.en,
-      images: [{ url: product.images[0] }],
+      images: [{ url: productPreviewImage(product) }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${product.name} — CUATESFARMZ`,
       description: product.description.en,
-      images: [product.images[0]],
+      images: [productPreviewImage(product)],
     },
   };
 }

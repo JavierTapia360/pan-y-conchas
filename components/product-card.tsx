@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { productPreviewImage } from '@/lib/product-preview';
 import Link from '@/components/static-link';
 import type { Product } from '@/data/products';
 import { useLanguage } from '@/components/language-context';
@@ -19,17 +20,12 @@ export function ProductCard({ product }: { product: Product }) {
         className="product-image"
         style={{ viewTransitionName: `product-${product.slug}` }}
       >
-        <picture>
-          {product.mobileImage && (
-            <source media="(max-width: 700px)" srcSet={product.mobileImage} />
-          )}
-          <Image
-            src={product.cardImage || product.images[0]}
-            alt={`${product.name} CUATESFARMZ flower`}
-            fill
-            sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
-          />
-        </picture>
+        <Image
+          src={productPreviewImage(product)}
+          alt={`${product.name} CUATESFARMZ flower`}
+          fill
+          sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
+        />
         {soldOut && <span className="sold-overlay">{copy.status.soldOut}</span>}
       </Link>
       <div className="product-meta">

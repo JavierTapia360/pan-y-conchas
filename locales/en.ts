@@ -325,10 +325,12 @@ export const en = {
     stripeLoading: 'Opening Stripe…',
     stripeCartChanged:
       'Your selection has changed. Return to the cart to review it and continue again.',
-    stripeError: 'Could not open test checkout. Review your cart or try again.',
+    stripeError:
+      'Could not open checkout. Your cart is still saved; please try again.',
+    stripePaid: 'Payment confirmed. Thank you for your order.',
     stripeVerified: 'Test payment confirmed by Stripe.',
-    stripePending: 'The test payment has not been confirmed yet.',
-    stripeChecking: 'Checking the test payment…',
+    stripePending: 'The payment has not been confirmed yet.',
+    stripeChecking: 'Checking your payment…',
     telegramReady:
       'Telegram will open with your order and delivery details ready to send. Review the message before sending it.',
     continue: 'Continue shopping',

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { productPreviewImage } from '@/lib/product-preview';
 import Link from '@/components/static-link';
 import { motion, useReducedMotion } from 'motion/react';
 import { SiteHeader } from '@/components/site-header';
@@ -79,7 +80,7 @@ export default function Home() {
           <Link prefetch={false} href="/flower">
             {categoryProduct ? (
               <Image
-                src={categoryProduct.cardImage || categoryProduct.images[0]}
+                src={productPreviewImage(categoryProduct)}
                 alt=""
                 fill
                 sizes="50vw"

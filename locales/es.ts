@@ -331,10 +331,11 @@ export const es = {
     stripeCartChanged:
       'Tu selección ha cambiado. Vuelve al carrito para revisarla y continúa de nuevo.',
     stripeError:
-      'No se pudo abrir el pago de prueba. Revisa el carrito o inténtalo de nuevo.',
+      'No se pudo abrir el pago. Tu carrito sigue guardado; inténtalo de nuevo.',
+    stripePaid: 'Pago confirmado. Gracias por tu pedido.',
     stripeVerified: 'Pago de prueba confirmado en Stripe.',
-    stripePending: 'El pago de prueba todavía no está confirmado.',
-    stripeChecking: 'Verificando el pago de prueba…',
+    stripePending: 'El pago todavía no está confirmado.',
+    stripeChecking: 'Verificando tu pago…',
     telegramReady:
       'Telegram se abrirá con tu pedido y datos de entrega listos para enviar. Revisa el mensaje antes de enviarlo.',
     continue: 'Seguir comprando',
