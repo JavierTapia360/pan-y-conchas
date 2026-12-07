@@ -72,16 +72,13 @@
   overflow-wrap: anywhere;
 }
 .checkout-cart-layout {
-  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 0.8fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   margin-top: 42px;
 }
 .checkout-cart-layout .catalog-summary-heading,
 .checkout-cart-layout .catalog-summary-items article {
-  grid-template-columns: minmax(170px, 1fr) minmax(112px, auto) minmax(
-      86px,
-      auto
-    ) 82px 90px;
+  grid-template-columns: minmax(170px, 1fr) 112px 252px 82px 90px;
   gap: 16px;
 }
 .checkout-cart-layout .catalog-summary-heading > span {
@@ -105,14 +102,42 @@
   width: 58px;
   height: 70px;
 }
-.checkout-quantity {
-  width: 58px;
+.cart-quantity-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 252px;
+}
+.cart-quantity-options button {
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px;
   border: 1px solid #b5b1a6;
+  border-radius: 4px;
+  padding: 8px;
   background: #fff;
-  font: inherit;
-  font-size: 16px;
+  color: #143c30;
+  font: 650 16px/1.2 var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cart-quantity-options button[aria-pressed='true'] {
+  background: #143c30;
+  color: #fff;
+  border-color: #143c30;
+}
+.cart-quantity-options button:focus-visible {
+  outline: 2px solid #143c30;
+  outline-offset: 3px;
+}
+.cart-quantity-options button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.checkout-next-panel {
+  max-width: 540px;
+  justify-self: end;
+  width: 100%;
 }
 .checkout-page .catalog-summary-total {
   display: grid;
@@ -390,7 +415,7 @@
     position: static;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .checkout-cart-layout .catalog-summary-heading {
     display: none;
   }
@@ -444,5 +469,28 @@
   .checkout-next-panel .button {
     padding-inline: 12px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .checkout-cart-layout
+    .catalog-summary-items
+    article
+    > .checkout-quantity-cell {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .checkout-quantity-cell .cart-quantity-options {
+    max-width: 100%;
+  }
+  .checkout-next-panel {
+    max-width: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1100px) {
+  .checkout-quantity-cell .cart-quantity-options {
+    grid-template-columns: repeat(10, minmax(44px, 1fr));
   }
 }

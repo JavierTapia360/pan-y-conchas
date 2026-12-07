@@ -13,11 +13,15 @@ vi.mock('stripe', async (importOriginal) => {
 });
 import webhook from '@/netlify/functions/stripe-webhook';
 const secret = 'whsec_test_fixture';
-function signed(type = 'checkout.session.completed', valid = true) {
+function signed(
+  type = 'checkout.session.completed',
+  valid = true,
+  live = false,
+) {
   const body = JSON.stringify({
     id: 'evt_fixture',
     type,
-    livemode: false,
+    livemode: live,
     data: { object: { id: 'cs_test_fixture' } },
   });
   const timestamp = Math.floor(Date.now() / 1000);
@@ -38,10 +42,14 @@ function signed(type = 'checkout.session.completed', valid = true) {
 describe('signed Stripe webhook', () => {
   beforeEach(() => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
+    vi.stubEnv('STRIPE_MODE', 'test');
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', secret);
     calls.retrieve.mockReset();
     calls.sync.mockReset();
-    calls.retrieve.mockResolvedValue({ id: 'cs_test_fixture' });
+    calls.retrieve.mockResolvedValue({
+      id: 'cs_test_fixture',
+      livemode: false,
+    });
     calls.sync.mockResolvedValue({ paid: true });
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -53,7 +61,7 @@ describe('signed Stripe webhook', () => {
     expect((await webhook(signed())).status).toBe(200);
     expect(calls.retrieve).toHaveBeenCalledWith('cs_test_fixture');
     expect(calls.sync).toHaveBeenCalledWith(
-      { id: 'cs_test_fixture' },
+      { id: 'cs_test_fixture', livemode: false },
       { id: 'evt_fixture', type: 'checkout.session.completed' },
     );
   });
@@ -63,6 +71,24 @@ describe('signed Stripe webhook', () => {
   });
   it('ignores unrelated events', async () => {
     expect((await webhook(signed('customer.created'))).status).toBe(200);
+    expect(calls.sync).not.toHaveBeenCalled();
+  });
+});
+
+describe('live webhook isolation', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('accepts signed live events only in live mode and rejects mode mismatches', async () => {
+    vi.stubEnv('STRIPE_MODE', 'live');
+    vi.stubEnv('STRIPE_ACCOUNT_ID', 'acct_expected');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_fixture');
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', secret);
+    calls.retrieve.mockResolvedValue({ id: 'cs_live_fixture', livemode: true });
+    calls.sync.mockResolvedValue({ paid: true });
+    expect((await webhook(signed(undefined, true, true))).status).toBe(200);
+    calls.sync.mockClear();
+    expect((await webhook(signed())).status).toBe(400);
+    calls.retrieve.mockResolvedValue({ livemode: false });
+    expect((await webhook(signed(undefined, true, true))).status).toBe(400);
     expect(calls.sync).not.toHaveBeenCalled();
   });
 });

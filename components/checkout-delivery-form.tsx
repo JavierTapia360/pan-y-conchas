@@ -4,6 +4,7 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { ArrowLeft, ArrowRight, LockKeyhole } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
 import { deliverySchema, type CheckoutDelivery } from '@/lib/checkout-delivery';
+import { useCheckoutConfig } from '@/components/use-checkout-config';
 import { usStates } from '@/lib/us-address';
 
 type Props = {
@@ -25,6 +26,7 @@ export function CheckoutDeliveryForm({
 }: Props) {
   const { copy } = useLanguage();
   const text = copy.checkoutFlow;
+  const checkoutConfig = useCheckoutConfig();
   const [errors, setErrors] = useState<
     Partial<Record<keyof CheckoutDelivery, string>>
   >({});
@@ -193,7 +195,9 @@ export function CheckoutDeliveryForm({
           {error}
         </p>
       ) : null}
-      <p className="delivery-test-note">{copy.cart.stripeTestNote}</p>
+      {checkoutConfig?.mode === 'test' ? (
+        <p className="delivery-test-note">{copy.cart.stripeTestNote}</p>
+      ) : null}
       <button className="button button-red" type="submit" disabled={busy}>
         {busy ? copy.cart.stripeLoading : text.deliveryNext}
         <ArrowRight size={18} aria-hidden="true" />

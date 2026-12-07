@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import type { CheckoutQuote } from '../lib/checkout-quote';
 import type { Language } from '../lib/language';
 import { database, transaction } from './database';
+import type { StripeMode } from './stripe-config';
 import {
   deliveryAddress,
   type CheckoutDelivery,
@@ -27,20 +28,21 @@ export async function prepareOrder(
   quote: CheckoutQuote,
   language: Language,
   delivery?: CheckoutDelivery,
+  mode: StripeMode = 'test',
 ) {
   const hash = createHash('sha256')
     .update(
       JSON.stringify({
         quote,
         language,
-        mode: 'test',
+        mode,
         ...(delivery ? { delivery } : {}),
       }),
     )
     .digest('hex');
   return transaction(async (client) => {
     const inserted = await client.query<StoredOrder>(
-      `insert into cuates_commerce.orders(id,request_key,quote_hash,language,mode,subtotal_cents,shipping_cents,total_cents) values($1,$2,$3,$4,'test',$5,$6,$7) on conflict(request_key) do nothing returning *`,
+      `insert into cuates_commerce.orders(id,request_key,quote_hash,language,mode,subtotal_cents,shipping_cents,total_cents) values($1,$2,$3,$4,$8,$5,$6,$7) on conflict(request_key) do nothing returning *`,
       [
         randomUUID(),
         requestKey,
@@ -49,6 +51,7 @@ export async function prepareOrder(
         quote.subtotalCents,
         quote.shippingCents,
         quote.totalCents,
+        mode,
       ],
     );
     const order =
@@ -107,8 +110,8 @@ export function validateSessionOrder(
   if (
     session.metadata?.source !== 'cuatesfarmz' ||
     session.metadata?.order_id !== order.id ||
-    session.livemode ||
-    order.mode !== 'test' ||
+    !['test', 'live'].includes(order.mode) ||
+    session.livemode !== (order.mode === 'live') ||
     session.currency !== 'usd' ||
     session.amount_total !== order.total_cents ||
     session.amount_subtotal !==

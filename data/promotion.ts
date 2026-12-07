@@ -26,6 +26,7 @@ export type PromotionSettings = {
   descriptions: Record<Language, string>;
   image: string;
   gallery?: readonly string[];
+  componentMedia?: boolean;
   priceCents: number;
   normalPriceCents?: number;
   shippingIncluded: boolean;
@@ -129,6 +130,46 @@ export const additionalPromotions: readonly PromotionSettings[] = [
       { slug: 'bubble-gum', presentation: 'sample3_5g', quantity: 1 },
       { slug: 'skittles', presentation: 'sample3_5g', quantity: 1 },
       { slug: 'cereal-milk', presentation: 'sample3_5g', quantity: 1 },
+    ],
+  },
+  {
+    slug: 'christmas-white-gummies-zkittlez',
+    names: { es: 'WHITE GUMMIES + ZKITTLEZ', en: 'WHITE GUMMIES + ZKITTLEZ' },
+    descriptions: {
+      es: 'Especial de Navidad: 1 Oz de White Gummies + 1 Oz de Zkittlez. $191.99 USD con envío gratis.',
+      en: 'Christmas special: 1 Oz White Gummies + 1 Oz Zkittlez. $191.99 USD with free shipping.',
+    },
+    image: assets.promotion.christmasWhiteZkittlez,
+    componentMedia: true,
+    priceCents: 19199,
+    shippingIncluded: true,
+    active: true,
+    available: true,
+    hidden: false,
+    updatedAt: null,
+    components: [
+      { slug: 'white-gummies', presentation: 'oz', quantity: 1 },
+      { slug: 'skittles', presentation: 'oz', quantity: 1 },
+    ],
+  },
+  {
+    slug: 'christmas-jelly-bubblegum-qp',
+    names: { es: 'JELLY + BUBBLEGUM QP', en: 'JELLY + BUBBLEGUM QP' },
+    descriptions: {
+      es: 'Especial de Navidad: 1 QP de Jelly Donut + 1 QP de Bubblegum Gelato. $560.00 USD con envío gratis.',
+      en: 'Christmas special: 1 QP Jelly Donut + 1 QP Bubblegum Gelato. $560.00 USD with free shipping.',
+    },
+    image: assets.promotion.christmasJellyBubblegum,
+    componentMedia: true,
+    priceCents: 56000,
+    shippingIncluded: true,
+    active: true,
+    available: true,
+    hidden: false,
+    updatedAt: null,
+    components: [
+      { slug: 'jelly-donut', presentation: 'qp', quantity: 1 },
+      { slug: 'bubble-gum', presentation: 'qp', quantity: 1 },
     ],
   },
 ];

@@ -8,6 +8,8 @@ for (const filename of [
 ])
   if (existsSync(filename)) process.loadEnvFile(filename);
 const handlers = {
+  'checkout-config': (await import('../netlify/functions/checkout-config'))
+    .default,
   'admin-session': (await import('../netlify/functions/admin-session')).default,
   'admin-orders': (await import('../netlify/functions/admin-orders')).default,
   'admin-catalog': (await import('../netlify/functions/admin-catalog')).default,

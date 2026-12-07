@@ -1,6 +1,6 @@
 'use client';
 
-import { PromotionArtwork } from '@/components/promotion-artwork';
+import { PromotionGallery } from '@/components/promotion-gallery';
 import Link from '@/components/static-link';
 import { ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
@@ -67,16 +67,7 @@ function AvailablePromotionDetail({ slug }: { slug: string }) {
     <div className="product-page promotion-page">
       <SiteHeader />
       <main className="detail-layout promotion-detail-layout">
-        <section className="detail-gallery" aria-label={copy.product.gallery}>
-          <div className="detail-main promotion-detail-image">
-            <PromotionArtwork
-              promotion={promotion}
-              alt={`${promotion.names[language]}: ${promotion.descriptions[language]}`}
-              priority
-              sizes="(max-width: 900px) 100vw, 58vw"
-            />
-          </div>
-        </section>
+        <PromotionGallery promotion={promotion} products={products} />
         <aside className="detail-copy promotion-detail-copy">
           <Link className="detail-back-link" href="/flower" prefetch={false}>
             {copy.actions.backFlower}

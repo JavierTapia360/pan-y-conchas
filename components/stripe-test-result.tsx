@@ -18,6 +18,7 @@ export function StripeTestResult() {
   const { clear, items } = useCatalogCart();
   const cartRef = useRef({ clear, items });
   const [orderNumber, setOrderNumber] = useState('');
+  const [live, setLive] = useState<boolean | null>(null);
   const [status, setStatus] = useState<'checking' | 'verified' | 'pending'>(
     'checking',
   );
@@ -49,6 +50,7 @@ export function StripeTestResult() {
           const result = response.ok
             ? ((await response.json()) as {
                 paid?: boolean;
+                livemode?: boolean;
                 orderNumber?: string;
               })
             : null;
@@ -66,6 +68,7 @@ export function StripeTestResult() {
             } catch {
               /* Payment remains confirmed when browser storage is unavailable. */
             }
+            setLive(result.livemode === true);
             setOrderNumber(result.orderNumber || '');
             setStatus('verified');
             return;
@@ -88,13 +91,15 @@ export function StripeTestResult() {
       <main className="catalog-summary-page">
         <CheckoutSteps current={3} />
         <header>
-          <p className="section-kicker">CUATESFARMZ / STRIPE TEST</p>
+          <p className="section-kicker">CUATESFARMZ / STRIPE</p>
           <h1>{copy.cart.summary}</h1>
           <output>
             {status === 'checking'
               ? copy.cart.stripeChecking
               : status === 'verified'
-                ? copy.cart.stripeVerified
+                ? live
+                  ? copy.cart.stripePaid
+                  : copy.cart.stripeVerified
                 : copy.cart.stripePending}
           </output>
           {orderNumber ? (

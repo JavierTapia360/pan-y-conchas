@@ -1,6 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import { useCheckoutConfig } from '@/components/use-checkout-config';
+import { CartQuantityPicker } from '@/components/cart-quantity-picker';
 import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import { useEffect, useState, useRef } from 'react';
@@ -17,6 +19,7 @@ import { useLanguage } from '@/components/language-context';
 import {
   getCatalogPresentationLabel,
   getCatalogPrice,
+  getCatalogStockLimit,
 } from '@/data/catalog-cart';
 import { checkoutSnapshotKey } from '@/lib/checkout-return';
 import { CheckoutSteps } from '@/components/checkout-steps';
@@ -30,6 +33,7 @@ import {
 
 export function CatalogCartPage() {
   const { copy, language } = useLanguage();
+  const checkoutConfig = useCheckoutConfig();
   const {
     items,
     products,
@@ -97,6 +101,7 @@ export function CatalogCartPage() {
     setStripeError('');
     try {
       const fingerprint = JSON.stringify({
+        mode: checkoutConfig?.mode,
         items,
         language,
         totalCents,
@@ -186,7 +191,11 @@ export function CatalogCartPage() {
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
       setStripeError(
-        code === 'test_checkout_unavailable'
+        [
+          'test_checkout_unavailable',
+          'checkout_not_configured',
+          'merchant_not_ready',
+        ].includes(code)
           ? copy.cart.stripeUnavailable
           : [
                 'checkout_finished',
@@ -252,22 +261,20 @@ export function CatalogCartPage() {
               <span data-label={copy.cart.presentation}>
                 {getCatalogPresentationLabel(presentation, language)}
               </span>
-              <span data-label={copy.cart.quantity}>
+              <span
+                data-label={copy.cart.quantity}
+                className={compact ? undefined : 'checkout-quantity-cell'}
+              >
                 {compact ? (
                   quantity
                 ) : (
-                  <input
-                    className="checkout-quantity"
-                    type="number"
-                    min="1"
-                    max="99"
-                    aria-label={`${copy.cart.quantity}: ${product.name}`}
+                  <CartQuantityPicker
                     value={quantity}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      if (Number.isInteger(next) && next >= 1 && next <= 99)
-                        setQuantity(product.slug, presentation, next);
-                    }}
+                    label={`${copy.cart.quantity}: ${product.name}`}
+                    limit={getCatalogStockLimit(product, presentation)}
+                    onChange={(next) =>
+                      setQuantity(product.slug, presentation, next)
+                    }
                   />
                 )}
               </span>

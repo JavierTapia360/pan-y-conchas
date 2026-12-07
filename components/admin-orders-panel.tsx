@@ -70,7 +70,7 @@ export function AdminOrdersPanel({
   const { confirm } = useAdminInteractions();
   const [detailReload, setDetailReload] = useState(0);
   const [listError, setListError] = useState('');
-  const [mode, setMode] = useState('test'),
+  const [mode, setMode] = useState('live'),
     [payment, setPayment] = useState('all'),
     [status, setStatus] = useState('all'),
     [search, setSearch] = useState(''),

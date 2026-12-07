@@ -7,10 +7,15 @@ const orders = vi.hoisted(() => ({
   validateSessionOrder: vi.fn(),
 }));
 vi.mock('@/netlify/orders', () => orders);
-const calls = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn() }));
+const calls = vi.hoisted(() => ({
+  create: vi.fn(),
+  retrieve: vi.fn(),
+  account: vi.fn(),
+}));
 vi.mock('stripe', () => ({
   default: class {
     checkout = { sessions: calls };
+    rawRequest = calls.account;
   },
 }));
 vi.mock('@/netlify/commerce-catalog', async () => ({
@@ -47,6 +52,8 @@ function request(items: unknown, expectedTotalCents: number) {
 describe('Stripe test checkout', () => {
   beforeEach(() => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
+    vi.stubEnv('STRIPE_MODE', 'test');
+    calls.account.mockReset();
     Object.values(orders).forEach((mock) => mock.mockReset());
     orders.prepareOrder.mockResolvedValue({
       id: '7ba902b2-f82a-4f3c-88e7-ef70b2c87e02',
@@ -135,9 +142,11 @@ describe('Stripe test checkout', () => {
       expect.any(Object),
       'es',
       delivery,
+      'test',
     );
     expect(params.adaptive_pricing?.enabled).toBe(false);
-    expect(params.allowed_payment_method_types).toEqual(['card']);
+    expect(params.allowed_payment_method_types).toBeUndefined();
+    expect(params).not.toHaveProperty('payment_method_types');
     expect(params.cancel_url).toBe(`${origin}/cart?step=delivery&lang=es`);
   });
   it('rejects missing delivery before creating an order or Stripe session', async () => {
@@ -196,7 +205,7 @@ describe('Stripe test checkout', () => {
     expect((await createCheckout(request(items, 1))).status).toBe(409);
     expect(calls.create).not.toHaveBeenCalled();
   });
-  it('rejects live credentials and malformed requests', async () => {
+  it('rejects an accidental live key in test mode and malformed requests', async () => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_fixture');
     expect((await createCheckout(request([], 0))).status).toBe(503);
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
@@ -211,6 +220,68 @@ describe('Stripe test checkout', () => {
         )
       ).status,
     ).toBe(400);
+  });
+  it('creates live orders only for the expected account with active card payments', async () => {
+    vi.stubEnv('STRIPE_MODE', 'live');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_fixture');
+    vi.stubEnv('STRIPE_ACCOUNT_ID', 'acct_expected');
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_live_fixture');
+    const items = [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }];
+    for (const account of [
+      {
+        id: 'acct_wrong',
+        charges_enabled: true,
+        capabilities: { card_payments: 'active' },
+      },
+      {
+        id: 'acct_expected',
+        charges_enabled: false,
+        capabilities: { card_payments: 'inactive' },
+      },
+    ]) {
+      calls.account.mockResolvedValue(account);
+      expect((await createCheckout(request(items, 6500))).status).toBe(503);
+    }
+    expect(orders.prepareOrder).not.toHaveBeenCalled();
+    calls.account.mockResolvedValue({
+      id: 'acct_expected',
+      charges_enabled: true,
+      capabilities: { card_payments: 'active' },
+    });
+    expect((await createCheckout(request(items, 6500))).status).toBe(200);
+    expect(calls.account).toHaveBeenLastCalledWith('GET', '/v1/account');
+    expect(orders.prepareOrder).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ totalCents: 6500 }),
+      'es',
+      delivery,
+      'live',
+    );
+  });
+  it('verifies a live session in live mode and rejects a test session ID', async () => {
+    vi.stubEnv('STRIPE_MODE', 'live');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_fixture');
+    vi.stubEnv('STRIPE_ACCOUNT_ID', 'acct_expected');
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_live_fixture');
+    orders.syncOrder.mockResolvedValue({ id: 'live-order', paid: true });
+    calls.retrieve.mockResolvedValue({ status: 'complete', livemode: true });
+    const live = await verifyCheckout(
+      new Request(
+        `${origin}/.netlify/functions/verify-checkout?session_id=cs_live_fixture12345`,
+      ),
+    );
+    expect(await live.json()).toMatchObject({ paid: true, livemode: true });
+    calls.retrieve.mockClear();
+    expect(
+      (
+        await verifyCheckout(
+          new Request(
+            `${origin}/.netlify/functions/verify-checkout?session_id=cs_test_fixture12345`,
+          ),
+        )
+      ).status,
+    ).toBe(400);
+    expect(calls.retrieve).not.toHaveBeenCalled();
   });
   it('reuses an open checkout and rejects a finished session without creating another charge', async () => {
     orders.prepareOrder.mockResolvedValue({
@@ -238,6 +309,7 @@ describe('Stripe test checkout', () => {
     calls.retrieve.mockResolvedValue({
       status: 'complete',
       payment_status: 'paid',
+      livemode: false,
     });
     orders.syncOrder.mockRejectedValue(new Error('database unavailable'));
     const response = await verifyCheckout(
@@ -274,9 +346,9 @@ describe('Stripe test checkout', () => {
       },
     ]) {
       calls.retrieve.mockResolvedValue(session);
-      expect(await (await verifyCheckout(query())).json()).toMatchObject({
-        paid: false,
-      });
+      const response = await verifyCheckout(query());
+      if (session.livemode) expect(response.status).toBe(400);
+      else expect(await response.json()).toMatchObject({ paid: false });
     }
     calls.retrieve.mockResolvedValue({
       livemode: false,

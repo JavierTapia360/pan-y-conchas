@@ -57,6 +57,7 @@ export const promotionSettingsSchema = z.object({
   descriptions: translation,
   image: mediaPath,
   gallery: z.array(mediaPath).min(1).max(10).optional(),
+  componentMedia: z.boolean().optional(),
   priceCents: z.number().int().min(1).max(10000000),
   normalPriceCents: z.number().int().min(0).max(10000000).optional(),
   shippingIncluded: z.boolean(),

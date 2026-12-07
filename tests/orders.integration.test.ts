@@ -230,6 +230,120 @@ describe.skipIf(!enabled)(
         ['cereal-milk', 'sample3_5g', 1],
       ]);
     });
+    it.each(['test', 'live'] as const)(
+      'persists both Christmas packages and delivery in %s, rejecting cross-mode payment',
+      async (mode) => {
+        const quote = quoteCheckout(
+          [
+            {
+              slug: 'christmas-white-gummies-zkittlez',
+              presentation: 'bundle',
+              quantity: 1,
+            },
+            {
+              slug: 'christmas-jelly-bubblegum-qp',
+              presentation: 'bundle',
+              quantity: 1,
+            },
+          ],
+          'es',
+        );
+        const delivery = {
+          name: 'QA Christmas Recipient',
+          email: 'christmas@example.com',
+          phone: '+14155550100',
+          country: 'US' as const,
+          line1: '123 Test Street',
+          line2: 'Apartment 4',
+          city: 'San Francisco',
+          state: 'CA',
+          postalCode: '94105',
+        };
+        const key = randomUUID();
+        const order = await prepareOrder(key, quote, 'es', delivery, mode);
+        await expect(
+          prepareOrder(
+            key,
+            quote,
+            'es',
+            delivery,
+            mode === 'test' ? 'live' : 'test',
+          ),
+        ).rejects.toThrow('checkout_request_changed');
+        const session = {
+          id: 'cs_' + mode + '_' + randomUUID(),
+          livemode: mode === 'live',
+          metadata: {
+            source: 'cuatesfarmz',
+            order_id: order.id,
+            delivery_flow: 'address_first_v1',
+          },
+          status: 'complete',
+          payment_status: 'paid',
+          currency: 'usd',
+          amount_subtotal: 75199,
+          amount_total: 75199,
+          total_details: { amount_shipping: 0 },
+          customer_details: { email: 'billing@example.com' },
+        } as unknown as Stripe.Checkout.Session;
+        await attachSession(order.id, session.id);
+        await expect(
+          syncOrder({ ...session, livemode: !session.livemode }),
+        ).rejects.toThrow('session_order_mismatch');
+        await syncOrder(session);
+        const stored = (
+          await state.client!.query(
+            'select * from cuates_commerce.orders where id=$1',
+            [order.id],
+          )
+        ).rows[0];
+        expect(stored).toMatchObject({
+          mode,
+          status: 'paid',
+          total_cents: 75199,
+          shipping_cents: 0,
+          shipping_name: delivery.name,
+          customer_email: delivery.email,
+          customer_phone: delivery.phone,
+          shipping_address: {
+            country: 'US',
+            state: 'CA',
+            postal_code: '94105',
+            line2: 'Apartment 4',
+          },
+        });
+        const items = (
+          await state.client!.query(
+            'select * from cuates_commerce.order_items where order_id=$1 order by line_number',
+            [order.id],
+          )
+        ).rows;
+        expect(
+          items.map((i) => [
+            i.unit_price_cents,
+            i.contents.map((c: { slug: string; presentation: string }) => [
+              c.slug,
+              c.presentation,
+            ]),
+          ]),
+        ).toEqual([
+          [
+            19199,
+            [
+              ['white-gummies', 'oz'],
+              ['skittles', 'oz'],
+            ],
+          ],
+          [
+            56000,
+            [
+              ['jelly-donut', 'qp'],
+              ['bubble-gum', 'qp'],
+            ],
+          ],
+        ]);
+      },
+    );
     it('prevents the runtime role from reading other schemas or public clients from reading orders', async () => {
       const permissions = (
         await state.client!.query(

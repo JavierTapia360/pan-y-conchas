@@ -9,7 +9,11 @@ vi.mock('@/netlify/admin-database', () => ({
   adminTransaction: async (fn: (client: pg.Client) => Promise<unknown>) =>
     fn(state.client!),
 }));
-vi.mock('@/netlify/database', () => ({ database: () => state.client }));
+vi.mock('@/netlify/database', () => ({
+  database: () => state.client,
+  transaction: async (fn: (client: pg.Client) => Promise<unknown>) =>
+    fn(state.client!),
+}));
 import {
   authenticateAdmin,
   currentAdmin,
@@ -22,8 +26,10 @@ import catalog from '@/netlify/functions/admin-catalog';
 import media from '@/netlify/functions/catalog-media';
 import { loadCommerceCatalog } from '@/netlify/commerce-catalog';
 import { quoteCheckout } from '@/lib/checkout-quote';
+import { prepareOrder } from '@/netlify/orders';
 const paidId = randomUUID(),
   pendingId = randomUUID();
+const christmasIds: { id: string; mode: 'test' | 'live' }[] = [];
 const password = 'Integration-fixture-Password';
 const origin = 'https://shop.example';
 let cookie = '',
@@ -71,6 +77,41 @@ describe.skipIf(!enabled)(
           [id],
         );
       }
+      for (const mode of ['test', 'live'] as const) {
+        const quote = quoteCheckout(
+          [
+            {
+              slug: 'christmas-white-gummies-zkittlez',
+              presentation: 'bundle',
+              quantity: 1,
+            },
+            {
+              slug: 'christmas-jelly-bubblegum-qp',
+              presentation: 'bundle',
+              quantity: 1,
+            },
+          ],
+          'es',
+        );
+        const order = await prepareOrder(
+          randomUUID(),
+          quote,
+          'es',
+          {
+            name: 'QA Christmas Recipient',
+            email: 'christmas@example.com',
+            phone: '+14155550100',
+            country: 'US',
+            line1: '123 Test Street',
+            line2: 'Apartment 4',
+            city: 'San Francisco',
+            state: 'CA',
+            postalCode: '94105',
+          },
+          mode,
+        );
+        christmasIds.push({ id: order.id, mode });
+      }
       // Temporary membership exists only inside this rolled-back test transaction.
       await state.client.query('grant cuates_admin_runtime to current_user');
       await state.client.query('set local role cuates_admin_runtime');
@@ -79,6 +120,61 @@ describe.skipIf(!enabled)(
       await state.client?.query('rollback');
       await state.client?.end();
       vi.unstubAllEnvs();
+    });
+    it('shows complete Christmas packing contents, contact and US delivery under the proper admin environment', async () => {
+      for (const { id, mode } of christmasIds) {
+        const list = await listOrders(
+          new URL(origin + '?mode=' + mode + '&q=' + id),
+        );
+        expect(list.orders.map((o) => o.id)).toContain(id);
+        const other = await listOrders(
+          new URL(
+            origin +
+              '?mode=' +
+              (mode === 'live' ? 'test' : 'live') +
+              '&q=' +
+              id,
+          ),
+        );
+        expect(other.total).toBe(0);
+        const detail = await getOrder(id);
+        expect(detail).toMatchObject({
+          mode,
+          total_cents: 75199,
+          shipping_cents: 0,
+          shipping_name: 'QA Christmas Recipient',
+          customer_email: 'christmas@example.com',
+          customer_phone: '+14155550100',
+          shipping_address: {
+            line1: '123 Test Street',
+            line2: 'Apartment 4',
+            city: 'San Francisco',
+            state: 'CA',
+            postal_code: '94105',
+            country: 'US',
+          },
+        });
+        expect(detail?.items).toMatchObject([
+          {
+            product_slug: 'christmas-white-gummies-zkittlez',
+            quantity: 1,
+            unit_price_cents: 19199,
+            contents: [
+              { slug: 'white-gummies', presentation: 'oz', quantity: 1 },
+              { slug: 'skittles', presentation: 'oz', quantity: 1 },
+            ],
+          },
+          {
+            product_slug: 'christmas-jelly-bubblegum-qp',
+            quantity: 1,
+            unit_price_cents: 56000,
+            contents: [
+              { slug: 'jelly-donut', presentation: 'qp', quantity: 1 },
+              { slug: 'bubble-gum', presentation: 'qp', quantity: 1 },
+            ],
+          },
+        ]);
+      }
     });
     it('authenticates, checks CSRF and revokes sessions without trusting browser storage', async () => {
       expect(

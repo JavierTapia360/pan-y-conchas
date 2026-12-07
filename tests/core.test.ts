@@ -58,6 +58,8 @@ describe('core rules', () => {
       },
       { slug: 'cereal-white-gummies-jelly-promo', priceCents: 46199 },
       { slug: 'test-run', priceCents: 6500 },
+      { slug: 'christmas-white-gummies-zkittlez', priceCents: 19199 },
+      { slug: 'christmas-jelly-bubblegum-qp', priceCents: 56000 },
     ]);
   });
 
