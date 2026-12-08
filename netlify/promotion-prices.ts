@@ -14,8 +14,11 @@ export async function promotionPrice(
   const productId = `cuates_${line.slug.replaceAll('-', '_')}`;
   try {
     const product = await stripe.products.retrieve(productId);
-    if (!product.deleted && product.name !== line.name)
-      await stripe.products.update(productId, { name: line.name });
+    if (!product.deleted && (product.name !== line.name || product.description))
+      await stripe.products.update(productId, {
+        name: line.name,
+        description: '',
+      });
   } catch (error) {
     if (
       !error ||
@@ -28,8 +31,6 @@ export async function promotionPrice(
       {
         id: productId,
         name: line.name,
-        description:
-          'Christmas assortment. Guava candy without cannabinoids. Free shipping.',
         metadata: { source: 'cuatesfarmz', slug: line.slug },
       },
       { idempotencyKey: `${productId}-create-v1` },

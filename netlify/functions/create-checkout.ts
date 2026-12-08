@@ -120,10 +120,6 @@ export default async function createCheckout(request: Request) {
             unit_amount: line.unitPriceCents,
             product_data: {
               name: line.name,
-              description:
-                language === 'es'
-                  ? 'Dulce de guayaba sin THC, CBD ni cannabinoides.'
-                  : 'Guava candy with no THC, CBD, or cannabinoids.',
             },
           },
           quantity: line.quantity,
