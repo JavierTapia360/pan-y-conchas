@@ -1,5 +1,7 @@
 'use client';
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
+import { productPreviewImage } from '@/lib/product-preview';
 import type { PromotionSettings } from '@/data/promotion';
 import { getBundlePresentationLabel } from '@/data/promotion';
 import { products } from '@/data/products';
@@ -50,14 +52,19 @@ export function PromotionArtwork({
           );
           return (
             <div className="promotion-artwork-photo" key={url}>
-              <Image
-                src={url}
-                alt=""
-                width={600}
-                height={600}
-                sizes={sizes}
-                priority={priority && index === 0}
-              />
+              <div className="promotion-artwork-photo-image">
+                {product ? (
+                  <ProductPhoto
+                    src={productPreviewImage(product)}
+                    slug={product.slug}
+                    alt=""
+                    sizes={sizes}
+                    priority={priority && index === 0}
+                  />
+                ) : (
+                  <Image src={url} alt="" fill sizes={sizes} />
+                )}
+              </div>
               <span>
                 <b>{product?.name || ''}</b>
                 <small>

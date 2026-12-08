@@ -38,11 +38,13 @@ export function PromotionCard({ promotion }: { promotion: PromotionSettings }) {
           alt={`${promotion.names[language]} CUATESFARMZ`}
           sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
         />
-        <span className="promotion-badge">
-          {language === 'es'
-            ? 'OFERTA POR TIEMPO LIMITADO'
-            : 'LIMITED-TIME OFFER'}
-        </span>
+        {!promotion.componentMedia ? (
+          <span className="promotion-badge">
+            {language === 'es'
+              ? 'OFERTA POR TIEMPO LIMITADO'
+              : 'LIMITED-TIME OFFER'}
+          </span>
+        ) : null}
         {!available ? (
           <span className="sold-overlay">{copy.status.soldOut}</span>
         ) : null}

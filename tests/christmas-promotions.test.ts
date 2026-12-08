@@ -90,8 +90,9 @@ describe('registered Stripe bundle prices', () => {
     const id = 'cuates_christmas_white_gummies_zkittlez';
     const stripe = {
       products: {
-        retrieve: vi.fn().mockResolvedValue({ id }),
+        retrieve: vi.fn().mockResolvedValue({ id, name: line.name }),
         create: vi.fn(),
+        update: vi.fn(),
       },
       prices: {
         list: vi.fn().mockResolvedValue({

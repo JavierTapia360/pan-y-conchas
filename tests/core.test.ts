@@ -30,33 +30,19 @@ import { shouldShowPromotion } from '@/lib/promotion-visibility';
 import { quoteCheckout } from '@/lib/checkout-quote';
 
 describe('core rules', () => {
-  it('keeps the official promotion fixed in integer cents', () => {
+  it('keeps only Test Run and the two Christmas promotions in the catalog', () => {
     expect(promotionDefaults).toMatchObject({
-      slug: 'cereal-bubblegum-promo',
-      priceCents: 14434,
-      normalPriceCents: 16498,
+      slug: 'test-run',
+      priceCents: 6500,
       shippingIncluded: true,
       active: true,
       available: true,
       hidden: false,
-      components: [
-        { slug: 'cereal-milk', presentation: 'oz', quantity: 1 },
-        { slug: 'bubble-gum', presentation: 'oz', quantity: 1 },
-      ],
     });
-    expect(promotionDefaults.names).toEqual({
-      es: 'SUPER PROMOCIÓN',
-      en: 'SUPER PROMOTION',
-    });
+    expect(promotionDefaults.names).toEqual({ es: 'TEST RUN', en: 'TEST RUN' });
     expect(
       promotions.map(({ slug, priceCents }) => ({ slug, priceCents })),
     ).toEqual([
-      { slug: 'cereal-bubblegum-promo', priceCents: 14434 },
-      {
-        slug: 'cereal-white-gummies-bubblegum-promo',
-        priceCents: 24949,
-      },
-      { slug: 'cereal-white-gummies-jelly-promo', priceCents: 46199 },
       { slug: 'test-run', priceCents: 6500 },
       { slug: 'christmas-white-gummies-zkittlez', priceCents: 19199 },
       { slug: 'christmas-jelly-bubblegum-qp', priceCents: 56000 },
@@ -66,19 +52,19 @@ describe('core rules', () => {
   it('applies $17 shipping once and keeps every promotion shipping-free', () => {
     expect(calculateShippingCents([])).toBe(0);
     expect(
-      calculateShippingCents([{ slug: 'cereal-bubblegum-promo', quantity: 1 }]),
-    ).toBe(0);
-    expect(
-      calculateShippingCents([{ slug: 'cereal-bubblegum-promo', quantity: 2 }]),
-    ).toBe(0);
-    expect(
       calculateShippingCents([
-        { slug: 'cereal-white-gummies-bubblegum-promo', quantity: 1 },
+        { slug: 'christmas-white-gummies-zkittlez', quantity: 1 },
       ]),
     ).toBe(0);
     expect(
       calculateShippingCents([
-        { slug: 'cereal-white-gummies-jelly-promo', quantity: 1 },
+        { slug: 'christmas-white-gummies-zkittlez', quantity: 2 },
+      ]),
+    ).toBe(0);
+    expect(calculateShippingCents([{ slug: 'test-run', quantity: 1 }])).toBe(0);
+    expect(
+      calculateShippingCents([
+        { slug: 'christmas-jelly-bubblegum-qp', quantity: 1 },
       ]),
     ).toBe(0);
     expect(calculateShippingCents([{ slug: 'cereal-milk', quantity: 1 }])).toBe(
@@ -86,7 +72,7 @@ describe('core rules', () => {
     );
     expect(
       calculateShippingCents([
-        { slug: 'cereal-bubblegum-promo', quantity: 1 },
+        { slug: 'christmas-white-gummies-zkittlez', quantity: 1 },
         { slug: 'mac-1', quantity: 3 },
       ]),
     ).toBe(1700);
@@ -102,19 +88,19 @@ describe('core rules', () => {
       priceCents: 18000,
       active: false,
     });
-    expect(normalizePromotion({ priceCents: -1 }).priceCents).toBe(14434);
+    expect(normalizePromotion({ priceCents: -1 }).priceCents).toBe(6500);
     expect(normalizePromotion({ priceCents: Number.NaN }).priceCents).toBe(
-      14434,
+      6500,
     );
   });
 
-  it('requires both fixed bundle components to remain available', () => {
+  it('requires every sampler component to remain available', () => {
     expect(isPromotionComponentsAvailable(promotionDefaults, products)).toBe(
       true,
     );
     const unavailable = products.map((product) =>
       product.slug === 'cereal-milk'
-        ? { ...product, stocks: { ...product.stocks, oz: 0 } }
+        ? { ...product, stocks: { ...product.stocks, halfOz: 0 } }
         : product,
     );
     expect(isPromotionComponentsAvailable(promotionDefaults, unavailable)).toBe(
@@ -159,7 +145,7 @@ describe('core rules', () => {
   it('uses the definitive product names, prices and one unique Flower video', () => {
     const bySlug = new Map(products.map((product) => [product.slug, product]));
     expect(bySlug.get('mac-1')).toMatchObject({
-      name: 'MAC 1',
+      name: 'SNOWBALL',
       prices: { qp: 32250, oz: 11999, halfOz: 6499 },
     });
     expect(bySlug.get('jelly-donut')).toMatchObject({
@@ -453,7 +439,7 @@ describe('core rules', () => {
       { slug: 'cereal-milk', presentation: 'oz', quantity: 10 },
     ]);
   });
-  it('restores JELLY DONUT and MAC 1 after older local stock snapshots', () => {
+  it('restores JELLY DONUT and SNOWBALL after older local stock snapshots', () => {
     for (const slug of ['jelly-donut', 'mac-1']) {
       const fallback = products.find((product) => product.slug === slug)!;
       const normalized = normalizeLocalProduct(
@@ -482,7 +468,7 @@ describe('core rules', () => {
       quoteCheckout(
         [
           {
-            slug: 'cereal-bubblegum-promo',
+            slug: 'christmas-white-gummies-zkittlez',
             presentation: 'bundle',
             quantity: 1,
           },
@@ -490,28 +476,28 @@ describe('core rules', () => {
         'en',
       ),
     ).toMatchObject({
-      subtotalCents: 14434,
+      subtotalCents: 19199,
       shippingCents: 0,
-      totalCents: 14434,
+      totalCents: 19199,
     });
     expect(
       quoteCheckout(
         [
           { slug: 'mac-1', presentation: 'oz', quantity: 1 },
           {
-            slug: 'cereal-bubblegum-promo',
+            slug: 'christmas-white-gummies-zkittlez',
             presentation: 'bundle',
             quantity: 1,
           },
         ],
         'es',
       ).totalCents,
-    ).toBe(14434 + 11999 + 1700);
+    ).toBe(19199 + 11999 + 1700);
     expect(() =>
       quoteCheckout(
         [
           {
-            slug: 'cereal-bubblegum-promo',
+            slug: 'christmas-white-gummies-zkittlez',
             presentation: 'bundle',
             quantity: 10,
           },

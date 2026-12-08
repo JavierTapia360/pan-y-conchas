@@ -109,12 +109,12 @@ describe('Stripe test checkout', () => {
       request(
         [
           {
-            slug: 'cereal-bubblegum-promo',
+            slug: 'test-run',
             presentation: 'bundle',
             quantity: 1,
           },
         ],
-        14434,
+        6500,
       ),
     );
     expect(response.status).toBe(200);
@@ -122,7 +122,7 @@ describe('Stripe test checkout', () => {
       .calls[0][0] as Stripe.Checkout.SessionCreateParams;
     expect(params.line_items?.[0].price_data).toMatchObject({
       currency: 'usd',
-      unit_amount: 14434,
+      unit_amount: 6500,
     });
     expect(params.shipping_options).toBeUndefined();
     expect(params.line_items?.at(-1)?.price_data).toMatchObject({

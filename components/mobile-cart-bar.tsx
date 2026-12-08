@@ -1,6 +1,7 @@
 'use client';
 
-import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
+import { productPreviewImage } from '@/lib/product-preview';
 import type { Product } from '@/data/products';
 import { useCatalogCart } from '@/components/catalog-cart-provider';
 import { useLanguage } from '@/components/language-context';
@@ -18,7 +19,12 @@ export function MobileCartBar({ product }: { product: Product }) {
     <aside className="mobile-catalog-cart-bar" aria-label={copy.cart.title}>
       <button onClick={() => setOpen(true)} aria-label={copy.cart.open}>
         <span>
-          <Image src={product.images[0]} alt="" fill sizes="42px" />
+          <ProductPhoto
+            src={productPreviewImage(product)}
+            slug={product.slug}
+            alt=""
+            sizes="42px"
+          />
         </span>
         <b>{count}</b>
       </button>

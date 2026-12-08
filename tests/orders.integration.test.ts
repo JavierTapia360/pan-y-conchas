@@ -32,7 +32,7 @@ describe.skipIf(!enabled)(
       const quote = quoteCheckout(
         [
           {
-            slug: 'cereal-bubblegum-promo',
+            slug: 'christmas-white-gummies-zkittlez',
             presentation: 'bundle',
             quantity: 1,
           },
@@ -52,8 +52,8 @@ describe.skipIf(!enabled)(
       ).toMatchObject([
         {
           quantity: 1,
-          unit_price_cents: 14434,
-          contents: [{ slug: 'cereal-milk' }, { slug: 'bubble-gum' }],
+          unit_price_cents: 19199,
+          contents: [{ slug: 'white-gummies' }, { slug: 'skittles' }],
         },
       ]);
       const id = 'cs_test_' + randomUUID().replaceAll('-', '');
@@ -65,8 +65,8 @@ describe.skipIf(!enabled)(
         status: 'complete',
         payment_status: 'paid',
         currency: 'usd',
-        amount_subtotal: 14434,
-        amount_total: 14434,
+        amount_subtotal: 19199,
+        amount_total: 19199,
         total_details: { amount_shipping: 0 },
         payment_intent: 'pi_test_' + randomUUID(),
         customer_details: {
@@ -117,7 +117,7 @@ describe.skipIf(!enabled)(
       expect(row).toMatchObject({
         status: 'paid',
         currency: 'usd',
-        total_cents: 14434,
+        total_cents: 19199,
         customer_email: 'qa@example.com',
         shipping_name: 'QA Destinatario',
         shipping_address: { line2: 'Depto 2' },

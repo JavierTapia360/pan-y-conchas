@@ -121,7 +121,7 @@ export const products: Product[] = [
   },
   {
     slug: 'mac-1',
-    name: 'MAC 1',
+    name: 'SNOWBALL',
     stocks: initialStocks(12),
     available: true,
     updatedAt: '2026-11-29T17:54:48.000Z',

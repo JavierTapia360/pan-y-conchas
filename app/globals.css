@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import './product-photo.css';
 
 :root {
   /* Primitive tokens */
@@ -6744,7 +6745,7 @@ html.gf-scroll-locked body {
   position: relative;
   overflow: hidden;
 }
-.detail-video-thumb > span {
+.detail-video-thumb > span:not(.variety-photo) {
   position: absolute;
   z-index: 2;
   inset: 50% auto auto 50%;

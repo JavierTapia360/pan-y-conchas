@@ -1,6 +1,6 @@
 import type { Product } from '@/data/products';
+import { productPhotos } from '@/lib/product-photos';
 
-// Catalog previews use the first photo after the logo; galleries stay intact.
 export function productPreviewImage(product: Pick<Product, 'images'>) {
-  return product.images[1] || product.images[0];
+  return productPhotos(product)[0] || product.images[0];
 }

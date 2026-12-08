@@ -1,6 +1,15 @@
 const root = '/assets';
 
 export const assets = {
+  logos: {
+    snowball: `${root}/flower/logos/snowball-transparent.webp`,
+    zkittlez: `${root}/flower/logos/zkittlez-transparent.webp`,
+    jellyDonut: `${root}/flower/logos/jelly-donut-transparent.webp`,
+    frostedFuel: `${root}/flower/logos/frosted-fuel-transparent.webp`,
+    bubbleGum: `${root}/flower/logos/bubble-gum-transparent.webp`,
+    cerealMilk: `${root}/flower/logos/cereal-milk-transparent.webp`,
+    whiteGummies: `${root}/flower/logos/white-gummies-transparent.webp`,
+  },
   extras: {
     desktopHero: `${root}/brand/holiday/hero-christmas-desktop.png`,
     mobileHero: `${root}/brand/holiday/hero-christmas-mobile.png`,
@@ -96,8 +105,8 @@ export const assets = {
     ],
   },
   promotion: {
-    christmasWhiteZkittlez: `${root}/promotion/christmas-white-gummies-zkittlez.png`,
-    christmasJellyBubblegum: `${root}/promotion/christmas-jelly-bubblegum-qp.png`,
+    christmasWhiteZkittlez: `${root}/promotion/super-oz-promocion-20-off.png`,
+    christmasJellyBubblegum: `${root}/promotion/super-qp-promocion-13-off.png`,
     cerealBubblegum: `${root}/promotion/promo_cereal_milk_bubblegum_gelato_127_34.png`,
     cerealWhiteGummiesBubblegum: `${root}/promotion/promo_cereal_white_gummies_bubblegum_249_49.png`,
     cerealWhiteGummiesJelly: `${root}/promotion/promo_cereal_white_gummies_jelly_461_99.png`,

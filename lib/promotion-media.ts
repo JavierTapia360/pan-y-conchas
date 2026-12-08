@@ -1,3 +1,5 @@
+import { productPhotos } from '@/lib/product-photos';
+import { productPreviewImage } from '@/lib/product-preview';
 import type { Product } from '@/data/products';
 import type { PromotionSettings } from '@/data/promotion';
 export type PromotionMedia = {
@@ -19,9 +21,7 @@ export function promotionMedia(
   for (const component of promotion.components) {
     const product = products.find((entry) => entry.slug === component.slug);
     if (!product) continue;
-    // The first catalog image is the variety's graphic identity. Its next
-    // three images are the close-up photos, shared with the individual product.
-    for (const src of product.images.slice(1, 4))
+    for (const src of productPhotos(product).slice(0, 3))
       media.push({
         kind: 'photo',
         src,
@@ -32,7 +32,7 @@ export function promotionMedia(
       videos.push({
         kind: 'video',
         src: product.video,
-        poster: product.videoPoster || product.images[0],
+        poster: productPreviewImage(product),
         name: product.name,
         productSlug: product.slug,
       });

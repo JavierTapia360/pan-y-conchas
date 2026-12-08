@@ -25,7 +25,7 @@ const missing = topKeys(en)
   .filter((key) => !topKeys(es).includes(key))
   .concat(topKeys(es).filter((key) => !topKeys(en).includes(key)));
 const requiredNames = [
-  'MAC 1',
+  'SNOWBALL',
   'JELLY DONUT',
   'ZKITTLEZ',
   'FROSTED FUEL',

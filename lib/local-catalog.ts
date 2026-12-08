@@ -46,11 +46,11 @@ export function normalizeLocalProduct(
     typeof candidate.updatedAt === 'string' &&
     Date.parse(candidate.updatedAt) > Date.parse(fallback.updatedAt);
   const isNewStockDefault =
-    typeof fallback.updatedAt === 'string' &&
-    !hasNewerStockEdit;
-  const candidateStocks = isFormerFrostedFuelDefault || isNewStockDefault
-    ? fallback.stocks
-    : candidate.stocks;
+    typeof fallback.updatedAt === 'string' && !hasNewerStockEdit;
+  const candidateStocks =
+    isFormerFrostedFuelDefault || isNewStockDefault
+      ? fallback.stocks
+      : candidate.stocks;
   const retiredPriceSets: Record<string, Product['prices']> = {
     skittles: { halfOz: 9000, oz: 18000, qp: 47000 },
     'jelly-donut': { halfOz: 9000, oz: 18000, qp: 47000 },
@@ -105,6 +105,9 @@ export function normalizeLocalProduct(
       ? [fallback.images[0], ...candidateImages.slice(1)]
       : candidateImages;
   const usesRetiredDefaultName =
+    (fallback.slug === 'mac-1' &&
+      typeof candidate.name === 'string' &&
+      candidate.name.trim().toUpperCase() === 'MAC 1') ||
     (fallback.slug === 'skittles' &&
       typeof candidate.name === 'string' &&
       candidate.name.trim().toUpperCase() === 'SKITTLES') ||

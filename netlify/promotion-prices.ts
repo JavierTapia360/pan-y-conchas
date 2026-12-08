@@ -13,7 +13,9 @@ export async function promotionPrice(
 ) {
   const productId = `cuates_${line.slug.replaceAll('-', '_')}`;
   try {
-    await stripe.products.retrieve(productId);
+    const product = await stripe.products.retrieve(productId);
+    if (!product.deleted && product.name !== line.name)
+      await stripe.products.update(productId, { name: line.name });
   } catch (error) {
     if (
       !error ||

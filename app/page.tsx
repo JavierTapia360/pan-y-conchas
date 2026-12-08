@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import { productPreviewImage } from '@/lib/product-preview';
 import Link from '@/components/static-link';
 import { motion, useReducedMotion } from 'motion/react';
@@ -79,10 +80,11 @@ export default function Home() {
         <section className="category-strip" aria-label={copy.home.categories}>
           <Link prefetch={false} href="/flower">
             {categoryProduct ? (
-              <Image
+              <ProductPhoto
+                slug={categoryProduct.slug}
                 src={productPreviewImage(categoryProduct)}
                 alt=""
-                fill
+                fit="cover"
                 sizes="50vw"
               />
             ) : null}

@@ -4,6 +4,7 @@ import {
   type Product,
   type ProductPresentation,
 } from '@/data/products';
+import { productPhotos } from '@/lib/product-photos';
 import { waxPresentationOrder, type WaxPresentation } from '@/data/wax';
 import type { Language } from '@/lib/language';
 import {
@@ -49,7 +50,7 @@ export function toCatalogCartProduct(product: Product): CatalogCartProduct {
     slug: product.slug,
     name: product.name,
     href: `/flower/${product.slug}`,
-    images: product.images,
+    images: productPhotos(product),
     available: product.available,
     hidden: product.hidden,
     inventoryMode: 'numeric',

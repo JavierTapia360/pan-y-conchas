@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
@@ -44,10 +45,10 @@ export function PromotionGallery({
             sizes="(max-width: 900px) 100vw, 58vw"
           />
         ) : active.kind === 'photo' ? (
-          <Image
+          <ProductPhoto
+            slug={active.productSlug!}
             src={active.src}
             alt={title}
-            fill
             sizes="(max-width: 900px) 100vw, 58vw"
           />
         ) : (
@@ -110,12 +111,16 @@ export function PromotionGallery({
                 aria-label={`${item.kind === 'video' ? copy.product.videoItem : copy.product.gallery}: ${item.name || promotion.names[language]}, ${position + 1}`}
                 onClick={() => select(position)}
               >
-                <Image
-                  src={item.kind === 'video' ? item.poster! : item.src}
-                  alt=""
-                  fill
-                  sizes="110px"
-                />
+                {item.productSlug ? (
+                  <ProductPhoto
+                    src={item.kind === 'video' ? item.poster! : item.src}
+                    slug={item.productSlug}
+                    alt=""
+                    sizes="110px"
+                  />
+                ) : (
+                  <Image src={item.src} alt="" fill sizes="110px" />
+                )}
                 {item.kind === 'video' ? (
                   <span>
                     <Play aria-hidden="true" />

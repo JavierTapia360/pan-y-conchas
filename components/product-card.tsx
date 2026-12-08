@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import { productPreviewImage } from '@/lib/product-preview';
 import Link from '@/components/static-link';
 import type { Product } from '@/data/products';
@@ -20,10 +20,11 @@ export function ProductCard({ product }: { product: Product }) {
         className="product-image"
         style={{ viewTransitionName: `product-${product.slug}` }}
       >
-        <Image
+        <ProductPhoto
+          slug={product.slug}
           src={productPreviewImage(product)}
           alt={`${product.name} CUATESFARMZ flower`}
-          fill
+          fit="cover"
           sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
         />
         {soldOut && <span className="sold-overlay">{copy.status.soldOut}</span>}

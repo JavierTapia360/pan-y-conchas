@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
 import {
@@ -125,6 +126,13 @@ export function CatalogCartDrawer() {
                       {product.promotion?.gallery?.length ? (
                         <PromotionArtwork
                           promotion={product.promotion}
+                          alt=""
+                          sizes="112px"
+                        />
+                      ) : product.kind === 'flower' ? (
+                        <ProductPhoto
+                          src={product.images[0]}
+                          slug={product.slug}
                           alt=""
                           sizes="112px"
                         />

@@ -1,6 +1,8 @@
 'use client';
 
-import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
+import { productPhotos } from '@/lib/product-photos';
+import { productPreviewImage } from '@/lib/product-preview';
 import Link from '@/components/static-link';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
@@ -25,6 +27,7 @@ export function ProductDetail({
   );
   const product =
     liveProduct && !liveProduct.hidden ? liveProduct : sourceProduct;
+  const photos = productPhotos(product);
   const { copy, language } = useLanguage();
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -36,9 +39,9 @@ export function ProductDetail({
     'idle' | 'loading' | 'ready' | 'error'
   >('idle');
   useBodyScrollLock(lightbox);
-  const mediaLength = product.images.length + (product.video ? 1 : 0);
+  const mediaLength = photos.length + (product.video ? 1 : 0);
   const activeIndex = active < mediaLength ? active : 0;
-  const videoIndex = product.video ? product.images.length : -1;
+  const videoIndex = product.video ? photos.length : -1;
   const videoActive = activeIndex === videoIndex;
 
   useEffect(() => {
@@ -69,12 +72,9 @@ export function ProductDetail({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setLightbox(false);
       if (event.key === 'ArrowLeft')
-        setActive(
-          (value) =>
-            (value - 1 + product.images.length) % product.images.length,
-        );
+        setActive((value) => (value - 1 + photos.length) % photos.length);
       if (event.key === 'ArrowRight')
-        setActive((value) => (value + 1) % product.images.length);
+        setActive((value) => (value + 1) % photos.length);
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -82,7 +82,7 @@ export function ProductDetail({
       window.removeEventListener('keydown', onKey);
       triggerNode?.focus();
     };
-  }, [lightbox, product.images.length]);
+  }, [lightbox, photos.length]);
 
   useEffect(() => {
     if (!videoActive) {
@@ -102,10 +102,7 @@ export function ProductDetail({
   }
 
   function moveLightbox(direction: -1 | 1) {
-    setActive(
-      (value) =>
-        (value + direction + product.images.length) % product.images.length,
-    );
+    setActive((value) => (value + direction + photos.length) % photos.length);
     track('gallery_interaction', { slug: product.slug, language });
   }
 
@@ -138,7 +135,7 @@ export function ProductDetail({
                   ref={videoRef}
                   key={product.video}
                   src={product.video}
-                  poster={product.videoPoster || product.images[0]}
+                  poster={productPreviewImage(product)}
                   controls
                   playsInline
                   preload="metadata"
@@ -177,11 +174,11 @@ export function ProductDetail({
                 onClick={() => setLightbox(true)}
                 aria-label={`${copy.product.gallery}: ${product.name}, ${activeIndex + 1}/${mediaLength}`}
               >
-                <Image
-                  key={product.images[activeIndex]}
-                  src={product.images[activeIndex]}
+                <ProductPhoto
+                  slug={product.slug}
+                  key={photos[activeIndex]}
+                  src={photos[activeIndex]}
                   alt={`${product.name} image ${activeIndex + 1}`}
-                  fill
                   priority={activeIndex === 0}
                   sizes="(max-width: 900px) 100vw, 58vw"
                 />
@@ -189,7 +186,7 @@ export function ProductDetail({
             )}
           </div>
           <div className="thumb-rail">
-            {product.images.map((image, index) => (
+            {photos.map((image, index) => (
               <button
                 key={image}
                 className={index === activeIndex ? 'active' : ''}
@@ -202,7 +199,12 @@ export function ProductDetail({
                 }}
                 aria-label={`${copy.product.gallery}: ${product.name}, ${index + 1}`}
               >
-                <Image src={image} alt="" fill sizes="110px" />
+                <ProductPhoto
+                  src={image}
+                  slug={product.slug}
+                  alt=""
+                  sizes="110px"
+                />
               </button>
             ))}
             {product.video ? (
@@ -217,10 +219,10 @@ export function ProductDetail({
                 }}
                 aria-label={`${copy.product.videoItem}: ${product.name}`}
               >
-                <Image
-                  src={product.videoPoster || product.images[0]}
+                <ProductPhoto
+                  src={productPreviewImage(product)}
+                  slug={product.slug}
                   alt=""
-                  fill
                   sizes="110px"
                 />
                 <span>
@@ -287,10 +289,10 @@ export function ProductDetail({
             <ChevronLeft aria-hidden="true" />
           </button>
           <div>
-            <Image
-              src={product.images[activeIndex]}
+            <ProductPhoto
+              slug={product.slug}
+              src={photos[activeIndex]}
               alt={`${product.name} enlarged image ${activeIndex + 1}`}
-              fill
               sizes="100vw"
             />
           </div>

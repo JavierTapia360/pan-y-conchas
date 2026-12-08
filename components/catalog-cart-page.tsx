@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import { useCheckoutConfig } from '@/components/use-checkout-config';
 import { CartQuantityPicker } from '@/components/cart-quantity-picker';
 import { PromotionArtwork } from '@/components/promotion-artwork';
@@ -248,6 +249,13 @@ export function CatalogCartPage() {
                     {product.promotion?.gallery?.length ? (
                       <PromotionArtwork
                         promotion={product.promotion}
+                        alt=""
+                        sizes="76px"
+                      />
+                    ) : product.kind === 'flower' ? (
+                      <ProductPhoto
+                        src={product.images[0]}
+                        slug={product.slug}
                         alt=""
                         sizes="76px"
                       />
