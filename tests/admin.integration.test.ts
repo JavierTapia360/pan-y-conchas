@@ -25,7 +25,7 @@ import { listOrders, getOrder, updateOrder } from '@/netlify/admin-orders';
 import catalog from '@/netlify/functions/admin-catalog';
 import media from '@/netlify/functions/catalog-media';
 import { loadCommerceCatalog } from '@/netlify/commerce-catalog';
-import { quoteCheckout } from '@/lib/checkout-quote';
+import { quoteStockedCheckout } from './fixtures/stocked-catalog';
 import { prepareOrder } from '@/netlify/orders';
 const paidId = randomUUID(),
   pendingId = randomUUID();
@@ -78,7 +78,7 @@ describe.skipIf(!enabled)(
         );
       }
       for (const mode of ['test', 'live'] as const) {
-        const quote = quoteCheckout(
+        const quote = quoteStockedCheckout(
           [
             {
               slug: 'christmas-white-gummies-zkittlez',
@@ -265,6 +265,7 @@ describe.skipIf(!enabled)(
       );
       const originalVideo = product.video;
       product.prices.oz = 12345;
+      product.stocks.oz = 1;
       const existing = (
         await state.client!.query(
           'select version from cuates_commerce.catalog_settings where key=$1',
@@ -293,7 +294,7 @@ describe.skipIf(!enabled)(
         originalVideo,
       );
       expect(
-        quoteCheckout(
+        quoteStockedCheckout(
           [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }],
           'en',
           saved,

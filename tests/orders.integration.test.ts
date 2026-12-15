@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import type Stripe from 'stripe';
 import { supabaseCa } from '@/netlify/supabase-ca';
-import { quoteCheckout } from '@/lib/checkout-quote';
+import { quoteStockedCheckout } from './fixtures/stocked-catalog';
 const state = vi.hoisted(() => ({ client: null as pg.Client | null }));
 vi.mock('@/netlify/database', () => ({
   database: () => state.client,
@@ -29,7 +29,7 @@ describe.skipIf(!enabled)(
       await state.client?.end();
     });
     it('persists contents once, verifies payment and delivery details, and ignores repeated or late events', async () => {
-      const quote = quoteCheckout(
+      const quote = quoteStockedCheckout(
         [
           {
             slug: 'christmas-white-gummies-zkittlez',
@@ -132,7 +132,7 @@ describe.skipIf(!enabled)(
       ).toBe(1);
     });
     it('keeps the submitted delivery snapshot when Stripe collects only payment', async () => {
-      const quote = quoteCheckout(
+      const quote = quoteStockedCheckout(
         [{ slug: 'mac-1', presentation: 'oz', quantity: 1 }],
         'en',
       );
@@ -196,7 +196,7 @@ describe.skipIf(!enabled)(
       });
     });
     it('stores the sampler at $65 with its complete four-variety packing contents', async () => {
-      const quote = quoteCheckout(
+      const quote = quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
         'es',
       );
@@ -233,7 +233,7 @@ describe.skipIf(!enabled)(
     it.each(['test', 'live'] as const)(
       'persists both Christmas packages and delivery in %s, rejecting cross-mode payment',
       async (mode) => {
-        const quote = quoteCheckout(
+        const quote = quoteStockedCheckout(
           [
             {
               slug: 'christmas-white-gummies-zkittlez',

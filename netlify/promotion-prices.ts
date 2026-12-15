@@ -4,6 +4,7 @@ import type { CheckoutQuote } from '../lib/checkout-quote';
 export const registeredPromotionSlugs = new Set([
   'christmas-white-gummies-zkittlez',
   'christmas-jelly-bubblegum-qp',
+  'christmas-white-gummies-zkittlez-qp',
 ]);
 // IDs and lookup keys are stable per Stripe account (test and live are isolated).
 // Prices are immutable; an admin price change selects/creates a new USD price.

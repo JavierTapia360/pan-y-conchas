@@ -92,6 +92,7 @@ const invalidFlowerCounts = Object.entries(expectedFlowerCounts).filter(
     flowerImages.filter((item) => item.startsWith(prefix)).length !== expected,
 );
 const promotionAssets = [
+  'promotion/super-qp-white-gummies-zkittlez-592.png',
   'promotion/super-oz-promocion-20-off.png',
   'promotion/super-qp-promocion-13-off.png',
   'promotion/promo_cereal_milk_bubblegum_gelato_127_34.png',

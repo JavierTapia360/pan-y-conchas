@@ -105,6 +105,7 @@ export const assets = {
     ],
   },
   promotion: {
+    christmasWhiteZkittlezQp: `${root}/promotion/super-qp-white-gummies-zkittlez-592.png`,
     christmasWhiteZkittlez: `${root}/promotion/super-oz-promocion-20-off.png`,
     christmasJellyBubblegum: `${root}/promotion/super-qp-promocion-13-off.png`,
     cerealBubblegum: `${root}/promotion/promo_cereal_milk_bubblegum_gelato_127_34.png`,

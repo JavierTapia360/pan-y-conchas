@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { getPromotion, getBundlePresentationLabel } from '@/data/promotion';
-import { products } from '@/data/products';
+const products = stockedCatalog().products;
 import {
   isPromotionComponentsAvailable,
   toPromotionCartProduct,
 } from '@/data/catalog-cart';
-import { quoteCheckout } from '@/lib/checkout-quote';
+import {
+  quoteStockedCheckout,
+  stockedCatalog,
+} from './fixtures/stocked-catalog';
 import { promotionSettingsSchema } from '@/lib/catalog-settings';
 const sampler = getPromotion('test-run')!;
 describe('Test Run tasting pack', () => {
@@ -26,7 +29,7 @@ describe('Test Run tasting pack', () => {
     expect(JSON.stringify(sampler)).not.toMatch(/27\.72|37\.28/);
   });
   it('quotes $65 total with free shipping and persists explicit 3.5 g bundle contents', () => {
-    const quote = quoteCheckout(
+    const quote = quoteStockedCheckout(
       [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
       'es',
     );
@@ -40,7 +43,7 @@ describe('Test Run tasting pack', () => {
       quote.lines[0].contents?.every((c) => c.presentation === 'sample3_5g'),
     ).toBe(true);
     expect(
-      quoteCheckout(
+      quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 2 }],
         'en',
       ).totalCents,
@@ -55,26 +58,27 @@ describe('Test Run tasting pack', () => {
     const catalog = {
       products: products.map((p) => ({
         ...p,
+        available: true,
         stocks: { ...p.stocks, halfOz: 1 },
       })),
       promotions: [sampler],
     };
     expect(
-      quoteCheckout(
+      quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 4 }],
         'es',
         catalog,
       ).totalCents,
     ).toBe(26000);
     expect(() =>
-      quoteCheckout(
+      quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 5 }],
         'es',
         catalog,
       ),
     ).toThrow('unavailable_item');
     expect(() =>
-      quoteCheckout(
+      quoteStockedCheckout(
         [
           { slug: 'test-run', presentation: 'bundle', quantity: 1 },
           { slug: 'white-gummies', presentation: 'halfOz', quantity: 1 },
@@ -90,14 +94,14 @@ describe('Test Run tasting pack', () => {
     );
     expect(isPromotionComponentsAvailable(sampler, depleted)).toBe(false);
     expect(() =>
-      quoteCheckout(
+      quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
         'en',
         { products: depleted, promotions: [sampler] },
       ),
     ).toThrow('unavailable_item');
     expect(
-      quoteCheckout(
+      quoteStockedCheckout(
         [
           { slug: 'test-run', presentation: 'bundle', quantity: 1 },
           { slug: 'mac-1', presentation: 'oz', quantity: 1 },

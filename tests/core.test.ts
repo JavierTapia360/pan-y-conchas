@@ -27,10 +27,13 @@ import { promotionDefaults, promotions } from '@/data/promotion';
 import { normalizePromotion } from '@/lib/local-promotion';
 import { calculateShippingCents } from '@/lib/shipping';
 import { shouldShowPromotion } from '@/lib/promotion-visibility';
-import { quoteCheckout } from '@/lib/checkout-quote';
+import {
+  quoteStockedCheckout,
+  stockedCatalog,
+} from './fixtures/stocked-catalog';
 
 describe('core rules', () => {
-  it('keeps only Test Run and the two Christmas promotions in the catalog', () => {
+  it('keeps the previous promotions visible and adds the new QP promotion', () => {
     expect(promotionDefaults).toMatchObject({
       slug: 'test-run',
       priceCents: 6500,
@@ -46,6 +49,7 @@ describe('core rules', () => {
       { slug: 'test-run', priceCents: 6500 },
       { slug: 'christmas-white-gummies-zkittlez', priceCents: 19199 },
       { slug: 'christmas-jelly-bubblegum-qp', priceCents: 56000 },
+      { slug: 'christmas-white-gummies-zkittlez-qp', priceCents: 59200 },
     ]);
   });
 
@@ -95,10 +99,13 @@ describe('core rules', () => {
   });
 
   it('requires every sampler component to remain available', () => {
-    expect(isPromotionComponentsAvailable(promotionDefaults, products)).toBe(
-      true,
-    );
-    const unavailable = products.map((product) =>
+    expect(
+      isPromotionComponentsAvailable(
+        promotionDefaults,
+        stockedCatalog().products,
+      ),
+    ).toBe(true);
+    const unavailable = stockedCatalog().products.map((product) =>
       product.slug === 'cereal-milk'
         ? { ...product, stocks: { ...product.stocks, halfOz: 0 } }
         : product,
@@ -162,7 +169,7 @@ describe('core rules', () => {
     });
     for (const slug of ['bubble-gum', 'cereal-milk']) {
       expect(bySlug.get(slug)).toMatchObject({
-        stocks: { qp: 10, oz: 10, halfOz: 10 },
+        stocks: { qp: 0, oz: 0, halfOz: 0 },
         prices: { qp: 28999, oz: 10499, halfOz: 5999 },
       });
     }
@@ -426,7 +433,7 @@ describe('core rules', () => {
       stock: 2,
     });
   });
-  it('caps each new variety to its confirmed per-presentation stock', () => {
+  it('removes depleted varieties from a saved cart', () => {
     const result = reconcileCartItems(
       [
         { slug: 'bubble-gum', presentation: 'qp', quantity: 12 },
@@ -434,12 +441,9 @@ describe('core rules', () => {
       ],
       products,
     );
-    expect(result.items).toEqual([
-      { slug: 'bubble-gum', presentation: 'qp', quantity: 10 },
-      { slug: 'cereal-milk', presentation: 'oz', quantity: 10 },
-    ]);
+    expect(result.items).toEqual([]);
   });
-  it('restores JELLY DONUT and SNOWBALL after older local stock snapshots', () => {
+  it('keeps JELLY DONUT and SNOWBALL sold out after older local stock snapshots', () => {
     for (const slug of ['jelly-donut', 'mac-1']) {
       const fallback = products.find((product) => product.slug === slug)!;
       const normalized = normalizeLocalProduct(
@@ -452,20 +456,20 @@ describe('core rules', () => {
         fallback,
       );
       expect(normalized.stocks).toEqual(fallback.stocks);
-      expect(normalized.available).toBe(true);
+      expect(normalized.available).toBe(false);
       expect(
         reconcileCartItems(
           [{ slug, presentation: 'oz', quantity: 1 }],
           products,
         ).items,
-      ).toEqual([{ slug, presentation: 'oz', quantity: 1 }]);
+      ).toEqual([]);
     }
-    expect(isPromotionComponentsAvailable(promotions[2], products)).toBe(true);
+    expect(isPromotionComponentsAvailable(promotions[2], products)).toBe(false);
   });
 
   it('quotes checkout totals from catalog data and enforces combined stock', () => {
     expect(
-      quoteCheckout(
+      quoteStockedCheckout(
         [
           {
             slug: 'christmas-white-gummies-zkittlez',
@@ -481,7 +485,7 @@ describe('core rules', () => {
       totalCents: 19199,
     });
     expect(
-      quoteCheckout(
+      quoteStockedCheckout(
         [
           { slug: 'mac-1', presentation: 'oz', quantity: 1 },
           {
@@ -494,7 +498,7 @@ describe('core rules', () => {
       ).totalCents,
     ).toBe(19199 + 11999 + 1700);
     expect(() =>
-      quoteCheckout(
+      quoteStockedCheckout(
         [
           {
             slug: 'christmas-white-gummies-zkittlez',
@@ -507,7 +511,7 @@ describe('core rules', () => {
       ),
     ).toThrow('unavailable_item');
     expect(() =>
-      quoteCheckout(
+      quoteStockedCheckout(
         [{ slug: 'frosted-fuel', presentation: 'oz', quantity: 1 }],
         'en',
       ),

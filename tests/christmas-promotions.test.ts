@@ -2,12 +2,20 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getPromotion } from '@/data/promotion';
 import { products } from '@/data/products';
 import { promotionMedia } from '@/lib/promotion-media';
-import { quoteCheckout } from '@/lib/checkout-quote';
-import { defaultCommerceCatalog } from '@/lib/catalog-settings';
+import {
+  quoteStockedCheckout,
+  stockedCatalog,
+} from './fixtures/stocked-catalog';
 import { promotionPrice } from '@/netlify/promotion-prices';
 import type Stripe from 'stripe';
 import { stripeConfiguration } from '@/netlify/stripe-config';
 const cases = [
+  {
+    slug: 'christmas-white-gummies-zkittlez-qp',
+    price: 59200,
+    varieties: ['skittles', 'white-gummies'],
+    presentation: 'qp',
+  },
   {
     slug: 'christmas-white-gummies-zkittlez',
     price: 19199,
@@ -25,7 +33,7 @@ describe.each(cases)(
   'Christmas bundle $slug',
   ({ slug, price, varieties, presentation }) => {
     it('quotes the exact USD price and free shipping with correct packing quantities', () => {
-      const quote = quoteCheckout(
+      const quote = quoteStockedCheckout(
         [{ slug, presentation: 'bundle', quantity: 2 }],
         'es',
       );
@@ -67,12 +75,12 @@ describe.each(cases)(
       }
     });
     it('rejects packages whose components exceed available stock', () => {
-      const catalog = defaultCommerceCatalog();
+      const catalog = stockedCatalog();
       catalog.products.find((p) => p.slug === varieties[0])!.stocks[
         presentation as 'oz' | 'qp'
       ] = 1;
       expect(() =>
-        quoteCheckout(
+        quoteStockedCheckout(
           [{ slug, presentation: 'bundle', quantity: 2 }],
           'es',
           catalog,
@@ -83,11 +91,11 @@ describe.each(cases)(
 );
 describe('registered Stripe bundle prices', () => {
   it('reuses an existing product and validated price without duplicates', async () => {
-    const line = quoteCheckout(
+    const line = quoteStockedCheckout(
       [{ slug: cases[0].slug, presentation: 'bundle', quantity: 1 }],
       'en',
     ).lines[0];
-    const id = 'cuates_christmas_white_gummies_zkittlez';
+    const id = 'cuates_christmas_white_gummies_zkittlez_qp';
     const stripe = {
       products: {
         retrieve: vi.fn().mockResolvedValue({ id, name: line.name }),
@@ -101,7 +109,7 @@ describe('registered Stripe bundle prices', () => {
               id: 'price_fixed',
               product: id,
               currency: 'usd',
-              unit_amount: 19199,
+              unit_amount: 59200,
               type: 'one_time',
             },
           ],
@@ -120,7 +128,7 @@ describe('registered Stripe bundle prices', () => {
           id: 'wrong',
           product: id,
           currency: 'eur',
-          unit_amount: 19199,
+          unit_amount: 59200,
           type: 'one_time',
         },
       ],

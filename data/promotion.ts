@@ -82,7 +82,7 @@ export const additionalPromotions: readonly PromotionSettings[] = [
     priceCents: 19199,
     shippingIncluded: true,
     active: true,
-    available: true,
+    available: false,
     hidden: false,
     updatedAt: null,
     components: [
@@ -102,12 +102,35 @@ export const additionalPromotions: readonly PromotionSettings[] = [
     priceCents: 56000,
     shippingIncluded: true,
     active: true,
-    available: true,
+    available: false,
     hidden: false,
     updatedAt: null,
     components: [
       { slug: 'jelly-donut', presentation: 'qp', quantity: 1 },
       { slug: 'bubble-gum', presentation: 'qp', quantity: 1 },
+    ],
+  },
+  {
+    slug: 'christmas-white-gummies-zkittlez-qp',
+    names: {
+      es: 'Super QP White Gummies + Zkittlez',
+      en: 'Super QP White Gummies + Zkittlez',
+    },
+    descriptions: {
+      es: 'Especial de Navidad: 1 QP de Zkittlez + 1 QP de White Gummies. $592.00 USD con envío gratis.',
+      en: 'Christmas special: 1 QP Zkittlez + 1 QP White Gummies. $592.00 USD with free shipping.',
+    },
+    image: assets.promotion.christmasWhiteZkittlezQp,
+    componentMedia: true,
+    priceCents: 59200,
+    shippingIncluded: true,
+    active: true,
+    available: true,
+    hidden: false,
+    updatedAt: null,
+    components: [
+      { slug: 'skittles', presentation: 'qp', quantity: 1 },
+      { slug: 'white-gummies', presentation: 'qp', quantity: 1 },
     ],
   },
 ];

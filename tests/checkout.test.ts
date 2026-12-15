@@ -20,7 +20,7 @@ vi.mock('stripe', () => ({
 }));
 vi.mock('@/netlify/commerce-catalog', async () => ({
   loadCommerceCatalog: async () =>
-    (await import('@/lib/catalog-settings')).defaultCommerceCatalog(),
+    (await import('./fixtures/stocked-catalog')).stockedCatalog(),
 }));
 import createCheckout from '@/netlify/functions/create-checkout';
 import verifyCheckout from '@/netlify/functions/verify-checkout';

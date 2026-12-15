@@ -2,6 +2,7 @@
 // This creates catalog entries only; it never creates or pays an order.
 import Stripe from 'stripe';
 import { quoteCheckout } from '../lib/checkout-quote';
+import { getPromotion } from '../data/promotion';
 import {
   promotionPrice,
   registeredPromotionSlugs,
@@ -25,6 +26,7 @@ console.log(
   key.includes('_live_') ? 'live' : 'test',
 );
 for (const slug of registeredPromotionSlugs) {
+  if (!getPromotion(slug)?.available) continue;
   const quote = quoteCheckout(
     [{ slug, presentation: 'bundle', quantity: 1 }],
     'en',

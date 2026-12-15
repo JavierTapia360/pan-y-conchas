@@ -7,10 +7,13 @@ import { useReducedMotion } from 'motion/react';
 import Link from '@/components/static-link';
 import { useLanguage } from '@/components/language-context';
 import { usePromotionStore } from '@/components/promotion-provider';
+import { useCatalog } from '@/hooks/use-catalog';
+import { isPromotionComponentsAvailable } from '@/data/catalog-cart';
 
 export function PromotionCarousel() {
   const { language, copy } = useLanguage();
   const { promotions } = usePromotionStore();
+  const products = useCatalog();
   const railRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(0);
   const pausedRef = useRef(false);
@@ -159,6 +162,10 @@ export function PromotionCarousel() {
                 alt={`${promotion.names[language]}: ${promotion.descriptions[language]}`}
                 sizes="(max-width: 700px) 88vw, (max-width: 1200px) 58vw, 44vw"
               />
+              {!promotion.available ||
+              !isPromotionComponentsAvailable(promotion, products) ? (
+                <span className="sold-overlay">{copy.status.soldOut}</span>
+              ) : null}
             </span>
             <span className="home-promotion-meta">
               <span>
