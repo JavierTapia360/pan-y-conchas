@@ -45,11 +45,7 @@ describe('December 15 storefront stock', () => {
       }
     },
   );
-  it.each([
-    'christmas-white-gummies-zkittlez',
-    'christmas-jelly-bubblegum-qp',
-    'test-run',
-  ])(
+  it.each(['christmas-white-gummies-zkittlez', 'christmas-jelly-bubblegum-qp'])(
     'blocks an old %s cart, including bundles with depleted components',
     (slug) => {
       const catalog = defaultCommerceCatalog();
@@ -63,6 +59,57 @@ describe('December 15 storefront stock', () => {
       ).toThrow('unavailable_item');
     },
   );
+  it('restocks Test Run as a separate package without reopening individual varieties', () => {
+    const catalog = defaultCommerceCatalog();
+    const sampler = catalog.promotions.find((p) => p.slug === 'test-run')!;
+    expect(sampler.inventorySource).toBe('package');
+    expect(
+      toPromotionCartProduct(sampler, 'es', catalog.products).available,
+    ).toBe(true);
+    expect(
+      quoteCheckout(
+        [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
+        'es',
+        catalog,
+      ),
+    ).toMatchObject({
+      totalCents: 6500,
+      shippingCents: 0,
+      lines: [
+        {
+          contents: [
+            { slug: 'white-gummies', presentation: 'sample3_5g', quantity: 1 },
+            { slug: 'bubble-gum', presentation: 'sample3_5g', quantity: 1 },
+            { slug: 'skittles', presentation: 'sample3_5g', quantity: 1 },
+            { slug: 'cereal-milk', presentation: 'sample3_5g', quantity: 1 },
+          ],
+        },
+      ],
+    });
+    for (const slug of ['bubble-gum', 'cereal-milk']) {
+      expect(() =>
+        quoteCheckout(
+          [
+            { slug: 'test-run', presentation: 'bundle', quantity: 1 },
+            { slug, presentation: 'halfOz', quantity: 1 },
+          ],
+          'es',
+          catalog,
+        ),
+      ).toThrow('unavailable_item');
+    }
+    sampler.available = false;
+    expect(
+      toPromotionCartProduct(sampler, 'es', catalog.products).available,
+    ).toBe(false);
+    expect(() =>
+      quoteCheckout(
+        [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
+        'es',
+        catalog,
+      ),
+    ).toThrow('unavailable_item');
+  });
   it('keeps three photos per variety and both videos at the end of the new gallery', () => {
     const catalog = defaultCommerceCatalog();
     const media = promotionMedia(

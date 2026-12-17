@@ -68,8 +68,9 @@ export function isPromotionComponentsAvailable(
     return Boolean(
       product &&
       !product.hidden &&
-      product.available &&
-      product.stocks[bundleStockPresentation(component.presentation)] > 0,
+      (promotion.inventorySource === 'package' ||
+        (product.available &&
+          product.stocks[bundleStockPresentation(component.presentation)] > 0)),
     );
   });
 }

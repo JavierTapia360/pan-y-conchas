@@ -261,7 +261,9 @@ export function AdminPromotionEditor({
                     <span>
                       Permitir compra del paquete
                       <small>
-                        También requiere existencias de sus productos.
+                        {draft.inventorySource === 'package'
+                          ? 'Paquete con existencias propias. Se controla por separado de las variedades individuales.'
+                          : 'También requiere existencias de sus productos.'}
                       </small>
                     </span>
                   </label>

@@ -55,13 +55,17 @@ describe('Test Run tasting pack', () => {
     });
   });
   it('uses quarter half-Oz inventory units and rejects overlapping sampler/individual demand', () => {
+    const componentSampler = {
+      ...sampler,
+      inventorySource: 'components' as const,
+    };
     const catalog = {
       products: products.map((p) => ({
         ...p,
         available: true,
         stocks: { ...p.stocks, halfOz: 1 },
       })),
-      promotions: [sampler],
+      promotions: [componentSampler],
     };
     expect(
       quoteStockedCheckout(
@@ -89,15 +93,21 @@ describe('Test Run tasting pack', () => {
     ).toThrow('unavailable_item');
   });
   it('requires all four varieties and adds standard shipping once for a mixed order', () => {
+    const componentSampler = {
+      ...sampler,
+      inventorySource: 'components' as const,
+    };
     const depleted = products.map((p) =>
       p.slug === 'skittles' ? { ...p, stocks: { ...p.stocks, halfOz: 0 } } : p,
     );
-    expect(isPromotionComponentsAvailable(sampler, depleted)).toBe(false);
+    expect(isPromotionComponentsAvailable(componentSampler, depleted)).toBe(
+      false,
+    );
     expect(() =>
       quoteStockedCheckout(
         [{ slug: 'test-run', presentation: 'bundle', quantity: 1 }],
         'en',
-        { products: depleted, promotions: [sampler] },
+        { products: depleted, promotions: [componentSampler] },
       ),
     ).toThrow('unavailable_item');
     expect(

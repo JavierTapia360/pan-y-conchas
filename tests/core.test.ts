@@ -98,10 +98,14 @@ describe('core rules', () => {
     );
   });
 
-  it('requires every sampler component to remain available', () => {
+  it('requires every component-backed sampler component to remain available', () => {
+    const componentSampler = {
+      ...promotionDefaults,
+      inventorySource: 'components' as const,
+    };
     expect(
       isPromotionComponentsAvailable(
-        promotionDefaults,
+        componentSampler,
         stockedCatalog().products,
       ),
     ).toBe(true);
@@ -110,7 +114,7 @@ describe('core rules', () => {
         ? { ...product, stocks: { ...product.stocks, halfOz: 0 } }
         : product,
     );
-    expect(isPromotionComponentsAvailable(promotionDefaults, unavailable)).toBe(
+    expect(isPromotionComponentsAvailable(componentSampler, unavailable)).toBe(
       false,
     );
   });

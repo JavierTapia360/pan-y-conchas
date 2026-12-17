@@ -106,7 +106,9 @@ export function quoteCheckout(
       !isPromotionComponentsAvailable(promotion, catalog.products)
     )
       throw new Error('unavailable_item');
-    for (const component of promotion.components) {
+    for (const component of promotion.inventorySource === 'package'
+      ? []
+      : promotion.components) {
       const componentKey = `${component.slug}:${bundleStockPresentation(component.presentation)}`;
       demand.set(
         componentKey,

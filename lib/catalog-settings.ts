@@ -61,6 +61,7 @@ export const promotionSettingsSchema = z.object({
   priceCents: z.number().int().min(1).max(10000000),
   normalPriceCents: z.number().int().min(0).max(10000000).optional(),
   shippingIncluded: z.boolean(),
+  inventorySource: z.enum(['components', 'package']).optional(),
   active: z.boolean(),
   available: z.boolean(),
   hidden: z.boolean(),

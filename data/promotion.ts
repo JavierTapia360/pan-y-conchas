@@ -32,6 +32,7 @@ export type PromotionSettings = {
   shippingIncluded: boolean;
   active: boolean;
   available: boolean;
+  inventorySource?: 'components' | 'package';
   hidden: boolean;
   updatedAt: string | null;
   components: readonly {
@@ -59,6 +60,7 @@ export const promotionDefaults: PromotionSettings = {
   shippingIncluded: true,
   active: true,
   available: true,
+  inventorySource: 'package',
   hidden: false,
   updatedAt: null,
   components: [
