@@ -355,9 +355,10 @@ export function AdminPromotionEditor({
                 </div>
                 {!componentsAvailable ? (
                   <p className="admin-inline-warning">
-                    Este paquete está vinculado a variedades agotadas. Para
-                    vender paquetes que ya tengas preparados, elige Disponible y
-                    guarda la promoción.
+                    {draft.stock !== undefined &&
+                    (draft.remainingStock ?? draft.stock) <= 0
+                      ? 'No hay unidades libres: pueden estar reservadas en un pago o vendidas. Revisa los pedidos antes de reponer existencias.'
+                      : 'Este paquete está vinculado a variedades agotadas. Para vender paquetes que ya tengas preparados, elige Disponible y guarda la promoción.'}
                   </p>
                 ) : null}
               </section>

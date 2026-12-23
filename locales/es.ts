@@ -340,7 +340,7 @@ export const es = {
       'Telegram se abrirá con tu pedido y datos de entrega listos para enviar. Revisa el mensaje antes de enviarlo.',
     continue: 'Seguir comprando',
     soldOut: 'Este producto está agotado.',
-    onlyAvailable: 'Solo quedan {stock} disponibles.',
+    onlyAvailable: 'Unidades disponibles: {stock}.',
     adjusted:
       'El inventario cambió. La cantidad se ajustó a {stock} disponibles.',
     pricePending: 'Precio pendiente de configuración',
