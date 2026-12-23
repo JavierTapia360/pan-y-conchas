@@ -103,6 +103,8 @@ export function quoteCheckout(
       !promotion.active ||
       !promotion.available ||
       promotion.hidden ||
+      (promotion.stock !== undefined &&
+        item.quantity > (promotion.remainingStock ?? promotion.stock)) ||
       !isPromotionComponentsAvailable(promotion, catalog.products)
     )
       throw new Error('unavailable_item');
@@ -157,7 +159,7 @@ export function quoteCheckout(
     (sum, line) => sum + line.unitPriceCents * line.quantity,
     0,
   );
-  const shippingCents = calculateShippingCents(lines);
+  const shippingCents = calculateShippingCents(lines, catalog.promotions);
   return {
     lines,
     subtotalCents,

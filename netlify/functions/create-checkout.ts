@@ -4,7 +4,13 @@ import { promotionPrice, registeredPromotionSlugs } from '../promotion-prices';
 import { loadCommerceCatalog } from '../commerce-catalog';
 import { deliverySchema, deliveryAddress } from '../../lib/checkout-delivery';
 import { quoteCheckout, type CheckoutItem } from '../../lib/checkout-quote';
-import { attachSession, prepareOrder, validateSessionOrder } from '../orders';
+import {
+  attachSession,
+  prepareOrder,
+  validateSessionOrder,
+  expireUnattachedOrder,
+  type StoredOrder,
+} from '../orders';
 import type { Language } from '../../lib/language';
 
 const json = (data: unknown, status = 200) =>
@@ -55,12 +61,18 @@ export default async function createCheckout(request: Request) {
   const delivery = parsedDelivery.data;
   const language = payload.language === 'es' ? 'es' : 'en';
   let quote: ReturnType<typeof quoteCheckout>;
+  let limitedStock = false;
   try {
-    quote = quoteCheckout(
-      payload.items || [],
-      language,
-      await loadCommerceCatalog(),
+    const catalog = await loadCommerceCatalog({
+      mode,
+      excludeRequestKey: payload.requestKey,
+    });
+    limitedStock = catalog.promotions.some(
+      (p) =>
+        p.stock !== undefined &&
+        payload.items?.some((item) => item.slug === p.slug),
     );
+    quote = quoteCheckout(payload.items || [], language, catalog);
   } catch (error) {
     return json(
       {
@@ -76,6 +88,9 @@ export default async function createCheckout(request: Request) {
   if (payload.expectedTotalCents !== quote.totalCents)
     return json({ error: 'cart_changed' }, 409);
 
+  let prepared: StoredOrder | undefined;
+  let checkoutCreationStarted = false;
+  let checkoutCreated = false;
   try {
     const stripe = new Stripe(secretKey);
     if (mode === 'live') {
@@ -97,6 +112,7 @@ export default async function createCheckout(request: Request) {
       delivery,
       mode,
     );
+    prepared = order;
     if (order.stripe_session_id) {
       const existing = await stripe.checkout.sessions.retrieve(
         order.stripe_session_id,
@@ -126,9 +142,13 @@ export default async function createCheckout(request: Request) {
         });
       }
     }
+    checkoutCreationStarted = true;
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
+        ...(limitedStock
+          ? { expires_at: Math.floor(Date.now() / 1000) + 1860 }
+          : {}),
         // Card wallets (Apple Pay and Google Pay) and Link are controlled in
         // the Stripe Dashboard; do not constrain their dynamic presentation.
         billing_address_collection: 'auto',
@@ -185,10 +205,27 @@ export default async function createCheckout(request: Request) {
       },
       { idempotencyKey: `cuates-order-${order.id}` },
     );
+    checkoutCreated = true;
     if (!session.url) return json({ error: 'checkout_unavailable' }, 502);
     await attachSession(order.id, session.id);
     return json({ url: session.url, sessionId: session.id });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      ['unavailable_item', 'cart_changed'].includes(error.message)
+    )
+      return json({ error: error.message }, 409);
+    if (
+      prepared &&
+      !prepared.stripe_session_id &&
+      !checkoutCreated &&
+      (!checkoutCreationStarted ||
+        (error &&
+          typeof error === 'object' &&
+          'type' in error &&
+          error.type === 'StripeInvalidRequestError'))
+    )
+      await expireUnattachedOrder(prepared.id);
     if (error instanceof Error && error.message === 'checkout_request_changed')
       return json({ error: 'checkout_request_changed' }, 409);
     return json({ error: 'checkout_unavailable' }, 502);

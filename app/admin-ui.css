@@ -1138,6 +1138,25 @@
   color: var(--admin-accent);
   font-size: 12px;
 }
+.admin-workspace .admin-promotion-inventory {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.admin-workspace .admin-promotion-inventory label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-workspace .admin-promotion-inventory input[type='number'] {
+  width: 100%;
+}
+.admin-workspace .admin-promotion-inventory small {
+  color: var(--admin-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
 .admin-workspace .admin-toggle-list {
   display: grid;
   gap: 14px;

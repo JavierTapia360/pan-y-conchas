@@ -5,15 +5,24 @@ import {
   type CommerceCatalog,
 } from '../lib/catalog-settings';
 import { database } from './database';
-export async function loadCommerceCatalog(): Promise<CommerceCatalog> {
+import type { PoolClient } from 'pg';
+import { stripeConfiguration, type StripeMode } from './stripe-config';
+export async function loadCommerceCatalog(
+  options: {
+    client?: PoolClient;
+    mode?: StripeMode;
+    excludeRequestKey?: string;
+  } = {},
+): Promise<CommerceCatalog> {
+  const db = options.client ?? database();
   const defaults = defaultCommerceCatalog();
-  const result = await database().query<{
+  const result = await db.query<{
     key: string;
     value: unknown;
     version: number;
   }>('select key,value,version from cuates_commerce.catalog_settings');
   const stored = new Map(result.rows.map((row) => [row.key, row.value]));
-  return {
+  const catalog: CommerceCatalog = {
     versions: Object.fromEntries(
       result.rows.map((row) => [row.key, row.version]),
     ),
@@ -58,4 +67,36 @@ export async function loadCommerceCatalog(): Promise<CommerceCatalog> {
       };
     }),
   };
+  const limited = catalog.promotions.filter((p) => p.stock !== undefined);
+  if (limited.length) {
+    const claimed = await db.query<{ slug: string; claimed: number }>(
+      `select l.slug, coalesce(sum(i.quantity) filter(where o.id is not null),0)::integer as claimed
+       from jsonb_to_recordset($1::jsonb) as l(slug text,since timestamptz)
+       left join cuates_commerce.order_items i on i.product_slug=l.slug
+       left join cuates_commerce.orders o on o.id=i.order_id and o.mode=$2
+         and o.status in ('pending','paid') and (l.since is null or o.created_at>=l.since)
+         and ($3::uuid is null or o.status<>'pending' or o.request_key<>$3::uuid)
+       group by l.slug`,
+      [
+        JSON.stringify(
+          limited.map((p) => ({
+            slug: p.slug,
+            since: p.stockUpdatedAt ?? null,
+          })),
+        ),
+        options.mode ?? stripeConfiguration()?.mode ?? 'live',
+        options.excludeRequestKey ?? null,
+      ],
+    );
+    const counts = new Map(claimed.rows.map((row) => [row.slug, row.claimed]));
+    catalog.promotions = catalog.promotions.map((p) =>
+      p.stock === undefined
+        ? p
+        : {
+            ...p,
+            remainingStock: Math.max(0, p.stock - (counts.get(p.slug) ?? 0)),
+          },
+    );
+  }
+  return catalog;
 }

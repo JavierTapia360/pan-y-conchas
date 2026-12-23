@@ -8,7 +8,7 @@ export const en = {
     menu: 'Open menu',
     close: 'Close menu',
   },
-  announcement: 'Standard shipping $17 · All promotions ship free',
+  announcement: 'Standard shipping $17 · Free shipping on selected promotions',
   language: {
     label: 'Language',
     select: 'Select language',

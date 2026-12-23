@@ -63,6 +63,11 @@ export function isPromotionComponentsAvailable(
   promotion: PromotionSettings,
   products: readonly Product[],
 ) {
+  if (
+    promotion.stock !== undefined &&
+    (promotion.remainingStock ?? promotion.stock) <= 0
+  )
+    return false;
   if (!promotion.components.length)
     return (
       promotion.inventorySource === 'package' &&
@@ -97,7 +102,10 @@ export function toPromotionCartProduct(
       promotion.available &&
       isPromotionComponentsAvailable(promotion, products),
     hidden: promotion.hidden || !promotion.active,
-    inventoryMode: 'availability',
+    inventoryMode: promotion.stock === undefined ? 'availability' : 'numeric',
+    ...(promotion.stock === undefined
+      ? {}
+      : { stocks: { bundle: promotion.remainingStock ?? promotion.stock } }),
     prices: { [PROMOTION_PRESENTATION]: promotion.priceCents },
   };
 }

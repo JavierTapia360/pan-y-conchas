@@ -26,7 +26,9 @@ import catalog from '@/netlify/functions/admin-catalog';
 import media from '@/netlify/functions/catalog-media';
 import { loadCommerceCatalog } from '@/netlify/commerce-catalog';
 import { quoteStockedCheckout } from './fixtures/stocked-catalog';
-import { prepareOrder } from '@/netlify/orders';
+import { prepareOrder, attachSession, syncOrder } from '@/netlify/orders';
+import type Stripe from 'stripe';
+import { getPromotion } from '@/data/promotion';
 import { quoteCheckout } from '@/lib/checkout-quote';
 import { toPromotionCartProduct } from '@/data/catalog-cart';
 const paidId = randomUUID(),
@@ -352,11 +354,119 @@ describe.skipIf(!enabled)(
               'es',
               current,
             );
-          if (available) expect(quote().totalCents).toBe(saved.priceCents);
+          if (available)
+            expect(quote().totalCents).toBe(
+              saved.priceCents + (saved.shippingIncluded ? 0 : 1700),
+            );
           else expect(quote).toThrow('unavailable_item');
         }
       }
       expect((await loadCommerceCatalog()).products).toEqual(before.products);
+    });
+    it('reserves the single package, permits an idempotent retry, releases expiry and retains paid consumption', async () => {
+      await state.client!.query('reset role');
+      try {
+        const promotion = {
+          ...getPromotion('lupeso')!,
+          stock: 1,
+          stockUpdatedAt: new Date().toISOString(),
+        };
+        await state.client!.query(
+          `insert into cuates_commerce.catalog_settings(key,value,updated_by) values('promotion:lupeso',$1,'fixture') on conflict(key) do update set value=$1`,
+          [JSON.stringify(promotion)],
+        );
+        const catalog = await loadCommerceCatalog({ mode: 'test' });
+        const quote = quoteCheckout(
+          [{ slug: 'lupeso', presentation: 'bundle', quantity: 1 }],
+          'es',
+          catalog,
+        );
+        const delivery = {
+          name: 'QA stock fixture',
+          email: 'qa@example.com',
+          phone: '+14155550100',
+          country: 'US' as const,
+          line1: '123 Test Street',
+          line2: '',
+          city: 'San Francisco',
+          state: 'CA',
+          postalCode: '94105',
+        };
+        const key = randomUUID();
+        const order = await prepareOrder(key, quote, 'es', delivery, 'test');
+        expect(
+          (await loadCommerceCatalog({ mode: 'test' })).promotions.find(
+            (p) => p.slug === 'lupeso',
+          )?.remainingStock,
+        ).toBe(0);
+        await expect(
+          prepareOrder(randomUUID(), quote, 'es', delivery, 'test'),
+        ).rejects.toThrow('unavailable_item');
+        expect(
+          (await prepareOrder(key, quote, 'es', delivery, 'test')).id,
+        ).toBe(order.id);
+        expect(
+          (
+            await loadCommerceCatalog({ mode: 'test', excludeRequestKey: key })
+          ).promotions.find((p) => p.slug === 'lupeso')?.remainingStock,
+        ).toBe(1);
+        const session = {
+          id: 'cs_test_' + randomUUID(),
+          livemode: false,
+          metadata: {
+            source: 'cuatesfarmz',
+            order_id: order.id,
+            delivery_flow: 'address_first_v1',
+          },
+          currency: 'usd',
+          amount_total: 31700,
+          amount_subtotal: 31700,
+          total_details: { amount_shipping: 0 },
+          status: 'expired',
+          payment_status: 'unpaid',
+        } as unknown as Stripe.Checkout.Session;
+        await attachSession(order.id, session.id);
+        await syncOrder(session);
+        expect(
+          (await loadCommerceCatalog({ mode: 'test' })).promotions.find(
+            (p) => p.slug === 'lupeso',
+          )?.remainingStock,
+        ).toBe(1);
+        const paid = await prepareOrder(
+          randomUUID(),
+          quote,
+          'es',
+          delivery,
+          'test',
+        );
+        const paidSession = {
+          ...session,
+          id: 'cs_test_' + randomUUID(),
+          metadata: { ...session.metadata, order_id: paid.id },
+          status: 'complete',
+          payment_status: 'paid',
+          payment_intent: 'pi_test_' + randomUUID(),
+        } as Stripe.Checkout.Session;
+        await attachSession(paid.id, paidSession.id);
+        await syncOrder(paidSession);
+        await syncOrder({
+          ...paidSession,
+          status: 'expired',
+          payment_status: 'unpaid',
+        });
+        expect(
+          (await loadCommerceCatalog({ mode: 'test' })).promotions.find(
+            (p) => p.slug === 'lupeso',
+          )?.remainingStock,
+        ).toBe(0);
+        expect(
+          (await loadCommerceCatalog({ mode: 'live' })).promotions.find(
+            (p) => p.slug === 'lupeso',
+          )?.remainingStock,
+        ).toBe(1);
+      } finally {
+        await state.client!.query('set local role cuates_admin_runtime');
+      }
     });
     it('uploads and serves photos while rejecting forged formats and missing CSRF', async () => {
       const png = Buffer.from(

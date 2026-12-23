@@ -323,7 +323,7 @@ export function CatalogCartProvider({
           item.quantity
       );
     }, 0);
-    const shippingCents = calculateShippingCents(items);
+    const shippingCents = calculateShippingCents(items, promotions);
     return {
       items,
       products,
@@ -349,7 +349,7 @@ export function CatalogCartProvider({
         setNotice(null);
       },
     };
-  }, [add, items, notice, open, products, setQuantity]);
+  }, [add, items, notice, open, products, promotions, setQuantity]);
 
   return (
     <CatalogCartContext.Provider value={value}>

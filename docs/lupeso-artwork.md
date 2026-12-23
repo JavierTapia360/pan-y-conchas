@@ -1,7 +1,7 @@
 # LUPESO artwork
 
-Created with the built-in image generation tool. Final website asset: `public/assets/promotion/lupeso-300.png`.
+Created and edited with the built-in image generation tool. Current website asset: `public/assets/promotion/lupeso-300-envio-17.png`.
 
 Final edit prompt:
 
-> Change ONLY the right-hand green nameplate text BLUGG to BUBBLEGUM GELATO, exactly spelled B-U-B-B-L-E-G-U-M G-E-L-A-T-O, laid out on two or three lines so it fits cleanly and remains legible. Preserve the same silver lettering and gold frame. Keep every other element unchanged: CUATESFARMZ at top, LUPESO title, BLACK CANDY CRUSH on left, plus sign, $300 USD, ENVÍO GRATIS, Christmas foliage/gifts, colors, layout, image size and opaque background. Do not add any weights, units, quantities, percentages or additional text.
+> Preserve CUATESFARMZ, LUPESO, BLACK CANDY CRUSH + BUBBLEGUM GELATO, the main $300 USD product price, Christmas decorations, style and colors. Remove ENVÍO GRATIS. Replace the bottom plaque with '+ $17 USD ENVÍO' and 'TOTAL: $317 USD'. Do not add product quantities, weights, discounts or other copy. Keep the opaque background and square composition.

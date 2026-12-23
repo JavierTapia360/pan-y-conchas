@@ -10,14 +10,14 @@ import { registeredPromotionSlugs } from '@/netlify/promotion-prices';
 import { promotionMedia } from '@/lib/promotion-media';
 
 describe('LUPESO special package', () => {
-  it('charges $300 USD with free shipping and snapshots both varieties without weights', () => {
+  it('charges $300 plus $17 shipping and snapshots both varieties without weights', () => {
     const catalog = defaultCommerceCatalog();
     const promotion = getPromotion('lupeso')!;
     expect(promotionSettingsSchema.safeParse(promotion).success).toBe(true);
     expect(registeredPromotionSlugs.has('lupeso')).toBe(true);
     expect(promotion.components).toEqual([]);
     expect(promotion.descriptions.es).toBe(
-      'Black Candy Crush + Bubblegum Gelato. $300 USD con envío gratis.',
+      'Black Candy Crush + Bubblegum Gelato. $300 USD + $17 USD de envío. Total: $317 USD.',
     );
     expect(
       toPromotionCartProduct(promotion, 'es', catalog.products).available,
@@ -30,8 +30,8 @@ describe('LUPESO special package', () => {
       ),
     ).toMatchObject({
       subtotalCents: 30000,
-      shippingCents: 0,
-      totalCents: 30000,
+      shippingCents: 1700,
+      totalCents: 31700,
       lines: [
         {
           slug: 'lupeso',
@@ -53,13 +53,13 @@ describe('LUPESO special package', () => {
         },
       ],
     });
-    expect(
+    expect(() =>
       quoteCheckout(
         [{ slug: 'lupeso', presentation: 'bundle', quantity: 2 }],
         'en',
         catalog,
-      ).totalCents,
-    ).toBe(60000);
+      ),
+    ).toThrow('unavailable_item');
     expect(
       catalog.products.find((p) => p.slug === 'bubble-gum')?.available,
     ).toBe(false);
@@ -67,6 +67,42 @@ describe('LUPESO special package', () => {
       kind: 'video',
       productSlug: 'bubble-gum',
     });
+  });
+  it('uses the saved shipping setting, charges shipping once for mixed carts, and respects remaining stock', () => {
+    const catalog = defaultCommerceCatalog();
+    const promotion = catalog.promotions.find((p) => p.slug === 'lupeso')!;
+    expect(
+      quoteCheckout(
+        [
+          { slug: 'lupeso', presentation: 'bundle', quantity: 1 },
+          { slug: 'test-run', presentation: 'bundle', quantity: 1 },
+        ],
+        'es',
+        catalog,
+      ).totalCents,
+    ).toBe(38200);
+    promotion.shippingIncluded = true;
+    expect(
+      quoteCheckout(
+        [{ slug: 'lupeso', presentation: 'bundle', quantity: 1 }],
+        'es',
+        catalog,
+      ).totalCents,
+    ).toBe(30000);
+    expect(
+      toPromotionCartProduct(promotion, 'es', catalog.products).stocks?.bundle,
+    ).toBe(1);
+    promotion.remainingStock = 0;
+    expect(
+      toPromotionCartProduct(promotion, 'es', catalog.products).available,
+    ).toBe(false);
+    expect(() =>
+      quoteCheckout(
+        [{ slug: 'lupeso', presentation: 'bundle', quantity: 1 }],
+        'es',
+        catalog,
+      ),
+    ).toThrow('unavailable_item');
   });
   it('blocks sold-out, paused and hidden special packages at checkout', () => {
     for (const patch of [

@@ -221,10 +221,10 @@ describe('core rules', () => {
   });
   it('uses the approved bilingual client copy and official brand assets', () => {
     expect(en.announcement).toBe(
-      'Standard shipping $17 · All promotions ship free',
+      'Standard shipping $17 · Free shipping on selected promotions',
     );
     expect(es.announcement).toBe(
-      'Envío estándar $17 · Todas las promociones tienen envío gratis',
+      'Envío estándar $17 · Envío gratis en promociones seleccionadas',
     );
     expect(en.nav.flower).toBe('Exclusive Drop');
     expect(es.nav.flower).toBe('Exclusive Drop');

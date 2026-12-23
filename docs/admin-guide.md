@@ -28,6 +28,8 @@ Mensajes y métricas siguen siendo datos locales del navegador y se identifican 
 
 ## Infraestructura y pruebas
 
+LUPESO tiene una unidad y cobra $300 USD más $17 USD de envío, una sola vez por pedido. En las promociones con límite, el backend reserva las unidades al preparar el checkout bajo un bloqueo transaccional; una venta confirmada consume su unidad y una sesión vencida la libera. Los checkouts limitados vencen aproximadamente a los 31 minutos y el webhook confirma su liberación. Los reintentos del mismo pedido reutilizan su reserva. Cambiar las existencias en el admin repone esa cantidad y vence primero los enlaces de pago pendientes anteriores. Los demás paquetes conservan su control manual de Disponible / SOLD OUT.
+
 La migración `202612010001_admin_orders.sql` crea sesiones, límites, preparación/historial y catálogo/fotos en el esquema privado `cuates_commerce`, con RLS y sin acceso anónimo. `scripts/provision-admin.mjs` aprovisiona una sola vez el rol restringido y el hash: requiere `DATABASE_URL` del propietario y `ADMIN_BOOTSTRAP_PASSWORD` en el entorno del proceso. Se niega a sobrescribir una instalación existente. El rol del panel solo lee órdenes/pagos y escribe sus tablas operativas; el rol de checkout solo lee el catálogo público, sin acceso a sesiones.
 
 Para desarrollar, `npm run dev` y `npm run dev:functions` se ejecutan en terminales separadas. El segundo carga únicamente `.env.orders-runtime` y `.env.admin-local`. Para las pruebas transaccionales: `ADMIN_DB_INTEGRATION=true node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/admin.integration.test.ts`. Sus datos y permisos temporales se revierten al finalizar. Las pruebas del checkout usan el rol restringido y `CUATES_DB_INTEGRATION=true`.

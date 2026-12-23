@@ -4,6 +4,8 @@ import type { CheckoutQuote } from '../lib/checkout-quote';
 import type { Language } from '../lib/language';
 import { database, transaction } from './database';
 import type { StripeMode } from './stripe-config';
+import { loadCommerceCatalog } from './commerce-catalog';
+import { quoteCheckout } from '../lib/checkout-quote';
 import {
   deliveryAddress,
   type CheckoutDelivery,
@@ -41,8 +43,54 @@ export async function prepareOrder(
     )
     .digest('hex');
   return transaction(async (client) => {
+    await client.query('select pg_advisory_xact_lock(hashtext($1))', [
+      'checkout:' + requestKey,
+    ]);
+    const existing = (
+      await client.query<StoredOrder>(
+        'select * from cuates_commerce.orders where request_key=$1',
+        [requestKey],
+      )
+    ).rows[0];
+    if (existing) {
+      if (existing.quote_hash !== hash)
+        throw new Error('checkout_request_changed');
+      return existing;
+    }
+    const bundles = quote.lines
+      .filter((line) => line.presentation === 'bundle')
+      .map((line) => line.slug)
+      .sort();
+    for (const slug of bundles)
+      await client.query('select pg_advisory_xact_lock(hashtext($1))', [
+        'promotion-stock:' + slug,
+      ]);
+    if (bundles.length) {
+      const current = await loadCommerceCatalog({
+        client,
+        mode,
+        excludeRequestKey: requestKey,
+      });
+      if (
+        current.promotions.some(
+          (p) => bundles.includes(p.slug) && p.stock !== undefined,
+        )
+      ) {
+        const fresh = quoteCheckout(
+          quote.lines.map((line) => ({
+            slug: line.slug,
+            presentation: line.presentation,
+            quantity: line.quantity,
+          })),
+          language,
+          current,
+        );
+        if (JSON.stringify(fresh) !== JSON.stringify(quote))
+          throw new Error('cart_changed');
+      }
+    }
     const inserted = await client.query<StoredOrder>(
-      `insert into cuates_commerce.orders(id,request_key,quote_hash,language,mode,subtotal_cents,shipping_cents,total_cents) values($1,$2,$3,$4,$8,$5,$6,$7) on conflict(request_key) do nothing returning *`,
+      `insert into cuates_commerce.orders(id,request_key,quote_hash,language,mode,subtotal_cents,shipping_cents,total_cents,created_at) values($1,$2,$3,$4,$8,$5,$6,$7,clock_timestamp()) on conflict(request_key) do nothing returning *`,
       [
         randomUUID(),
         requestKey,
@@ -94,6 +142,12 @@ export async function prepareOrder(
     }
     return order;
   });
+}
+export async function expireUnattachedOrder(orderId: string) {
+  await database().query(
+    "update cuates_commerce.orders set status='expired',updated_at=now() where id=$1 and status='pending' and stripe_session_id is null",
+    [orderId],
+  );
 }
 export async function attachSession(orderId: string, sessionId: string) {
   const result = await database().query(

@@ -224,6 +224,15 @@ export function AdminPromotionEditor({
                       available,
                       active: true,
                       inventorySource: 'package',
+                      ...(available &&
+                      draft.stock !== undefined &&
+                      (draft.remainingStock ?? draft.stock) <= 0
+                        ? {
+                            stock: Math.max(1, draft.stock),
+                            remainingStock: Math.max(1, draft.stock),
+                            stockUpdatedAt: new Date().toISOString(),
+                          }
+                        : {}),
                     })
                   }
                 />
@@ -244,8 +253,77 @@ export function AdminPromotionEditor({
                     />
                   </label>
                   <span>
-                    <Truck size={16} /> Envío gratis
+                    <Truck size={16} />{' '}
+                    {draft.shippingIncluded
+                      ? 'Envío gratis'
+                      : 'Envío estándar: $17 USD'}
                   </span>
+                </div>
+                <div className="admin-promotion-inventory">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={draft.shippingIncluded}
+                      onChange={(event) =>
+                        patch({ shippingIncluded: event.target.checked })
+                      }
+                    />
+                    Envío gratis para este paquete
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={draft.stock !== undefined}
+                      onChange={(event) =>
+                        patch(
+                          event.target.checked
+                            ? {
+                                stock: 1,
+                                remainingStock: 1,
+                                stockUpdatedAt: new Date().toISOString(),
+                              }
+                            : {
+                                stock: undefined,
+                                remainingStock: undefined,
+                                stockUpdatedAt: undefined,
+                              },
+                        )
+                      }
+                    />
+                    Limitar existencias del paquete
+                  </label>
+                  {draft.stock !== undefined ? (
+                    <label>
+                      Existencias disponibles
+                      <input
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="1"
+                        inputMode="numeric"
+                        value={draft.remainingStock ?? draft.stock}
+                        onChange={(event) => {
+                          const stock = Number(event.target.value);
+                          if (
+                            Number.isInteger(stock) &&
+                            stock >= 0 &&
+                            stock <= 1000000
+                          )
+                            patch({
+                              stock,
+                              remainingStock: stock,
+                              stockUpdatedAt: new Date().toISOString(),
+                            });
+                        }}
+                      />
+                      <small>
+                        Los pedidos en pago reservan unidades; las ventas
+                        confirmadas las consumen. Editar las existencias repone
+                        el stock y vence los enlaces de pago anteriores sin
+                        cobrar ni reembolsar.
+                      </small>
+                    </label>
+                  ) : null}
                 </div>
                 <div className="admin-toggle-list">
                   <label htmlFor="admin-promo-active">

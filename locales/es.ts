@@ -9,7 +9,7 @@ export const es = {
     close: 'Cerrar menú',
   },
   announcement:
-    'Envío estándar $17 · Todas las promociones tienen envío gratis',
+    'Envío estándar $17 · Envío gratis en promociones seleccionadas',
   language: {
     label: 'Idioma',
     select: 'Seleccionar idioma',

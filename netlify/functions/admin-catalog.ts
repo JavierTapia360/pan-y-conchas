@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { adminJson, currentAdmin, validCsrf } from '../admin-auth';
 import { adminDatabase, adminTransaction } from '../admin-database';
+import { expirePromotionCheckouts } from '../promotion-checkouts';
+import type { Product } from '../../data/products';
+import type { PromotionSettings } from '../../data/promotion';
 import {
   defaultCommerceCatalog,
   productSettingsSchema,
@@ -42,7 +45,7 @@ export default async function catalog(request: Request) {
     )
       return adminJson({ error: 'invalid_request' }, 400);
     const defaults = defaultCommerceCatalog();
-    let value;
+    let value: Product | PromotionSettings;
     if (payload.kind === 'product') {
       const parsed = productSettingsSchema.safeParse(payload.value);
       if (!parsed.success) return adminJson({ error: 'invalid_product' }, 400);
@@ -77,12 +80,41 @@ export default async function catalog(request: Request) {
       await client.query('select pg_advisory_xact_lock(hashtext($1))', [key]);
       const current = (
         await client.query(
-          'select version from cuates_commerce.catalog_settings where key=$1',
+          'select version,value from cuates_commerce.catalog_settings where key=$1',
           [key],
         )
       ).rows[0];
       if ((current?.version || 0) !== payload.expectedVersion)
         throw new Error('version_conflict');
+      if (payload.kind === 'promotion') {
+        const promotion = promotionSettingsSchema.parse(value);
+        const previous =
+          current?.value ??
+          defaults.promotions.find((p) => p.slug === promotion.slug)!;
+        const stockChanged =
+          promotion.stock !== previous.stock ||
+          promotion.stockUpdatedAt !== previous.stockUpdatedAt;
+        const shippingChanged =
+          promotion.shippingIncluded !== previous.shippingIncluded;
+        await client.query('select pg_advisory_xact_lock(hashtext($1))', [
+          'promotion-stock:' + promotion.slug,
+        ]);
+        if (stockChanged || shippingChanged)
+          await expirePromotionCheckouts(client, promotion.slug);
+        value = {
+          ...promotion,
+          stockUpdatedAt:
+            promotion.stock === undefined
+              ? undefined
+              : stockChanged
+                ? (
+                    await client.query<{ at: Date }>(
+                      'select clock_timestamp() as at',
+                    )
+                  ).rows[0].at.toISOString()
+                : previous.stockUpdatedAt,
+        };
+      }
       const saved = (
         await client.query(
           `insert into cuates_commerce.catalog_settings(key,value,updated_by) values($1,$2,$3) on conflict(key) do update set value=$2,version=catalog_settings.version+1,updated_at=now(),updated_by=$3 returning version`,
