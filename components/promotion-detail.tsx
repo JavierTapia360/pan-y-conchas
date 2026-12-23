@@ -82,6 +82,14 @@ function AvailablePromotionDetail({ slug }: { slug: string }) {
             {promotion.descriptions[language]}
           </p>
           <ul className="promotion-components">
+            {promotion.includedVarieties?.map((variety) => (
+              <li key={variety.slug}>
+                <strong>
+                  {products.find((product) => product.slug === variety.slug)
+                    ?.name || variety.name}
+                </strong>
+              </li>
+            ))}
             {promotion.components.map((component) => {
               const product = products.find(
                 (item) => item.slug === component.slug,

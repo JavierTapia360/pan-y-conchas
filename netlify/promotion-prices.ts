@@ -2,6 +2,7 @@ import type Stripe from 'stripe';
 import type { CheckoutQuote } from '../lib/checkout-quote';
 
 export const registeredPromotionSlugs = new Set([
+  'lupeso',
   'christmas-white-gummies-zkittlez',
   'christmas-jelly-bubblegum-qp',
   'christmas-white-gummies-zkittlez-qp',

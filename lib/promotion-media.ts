@@ -18,7 +18,10 @@ export function promotionMedia(
   ];
   if (!promotion.componentMedia) return media;
   const videos: PromotionMedia[] = [];
-  for (const component of promotion.components) {
+  for (const component of [
+    ...promotion.components,
+    ...(promotion.includedVarieties || []),
+  ]) {
     const product = products.find((entry) => entry.slug === component.slug);
     if (!product) continue;
     for (const src of productPhotos(product).slice(0, 3))

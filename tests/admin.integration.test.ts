@@ -27,6 +27,8 @@ import media from '@/netlify/functions/catalog-media';
 import { loadCommerceCatalog } from '@/netlify/commerce-catalog';
 import { quoteStockedCheckout } from './fixtures/stocked-catalog';
 import { prepareOrder } from '@/netlify/orders';
+import { quoteCheckout } from '@/lib/checkout-quote';
+import { toPromotionCartProduct } from '@/data/catalog-cart';
 const paidId = randomUUID(),
   pendingId = randomUUID();
 const christmasIds: { id: string; mode: 'test' | 'live' }[] = [];
@@ -300,6 +302,61 @@ describe.skipIf(!enabled)(
           saved,
         ).subtotalCents,
       ).toBe(12345);
+    });
+    it('saves package availability in both directions without changing individual stock or contents', async () => {
+      const before = await loadCommerceCatalog();
+      for (const slug of [
+        'test-run',
+        'christmas-jelly-bubblegum-qp',
+        'lupeso',
+      ]) {
+        let current = await loadCommerceCatalog();
+        const original = current.promotions.find((p) => p.slug === slug)!;
+        let version = current.versions?.['promotion:' + slug] || 0;
+        for (const available of [false, true]) {
+          const response = await catalog(
+            new Request(origin + '/.netlify/functions/admin-catalog', {
+              method: 'PUT',
+              headers: {
+                cookie,
+                origin,
+                'content-type': 'application/json',
+                'x-csrf-token': csrf,
+              },
+              body: JSON.stringify({
+                kind: 'promotion',
+                expectedVersion: version,
+                value: {
+                  ...original,
+                  available,
+                  active: true,
+                  hidden: false,
+                  inventorySource: 'package',
+                },
+              }),
+            }),
+          );
+          expect(response.status).toBe(200);
+          version = ((await response.json()) as { version: number }).version;
+          current = await loadCommerceCatalog();
+          const saved = current.promotions.find((p) => p.slug === slug)!;
+          expect(saved.inventorySource).toBe('package');
+          expect(saved.components).toEqual(original.components);
+          expect(saved.includedVarieties).toEqual(original.includedVarieties);
+          expect(
+            toPromotionCartProduct(saved, 'es', current.products).available,
+          ).toBe(available);
+          const quote = () =>
+            quoteCheckout(
+              [{ slug, presentation: 'bundle', quantity: 1 }],
+              'es',
+              current,
+            );
+          if (available) expect(quote().totalCents).toBe(saved.priceCents);
+          else expect(quote).toThrow('unavailable_item');
+        }
+      }
+      expect((await loadCommerceCatalog()).products).toEqual(before.products);
     });
     it('uploads and serves photos while rejecting forged formats and missing CSRF', async () => {
       const png = Buffer.from(

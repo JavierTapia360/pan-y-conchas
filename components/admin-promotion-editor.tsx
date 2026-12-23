@@ -14,6 +14,7 @@ import {
 import { isPromotionComponentsAvailable } from '@/data/catalog-cart';
 import { AdminMoneyInput } from '@/components/admin-money-input';
 import { AdminMediaUpload } from '@/components/admin-media-upload';
+import { AdminAvailabilityControl } from '@/components/admin-availability-control';
 import {
   discardChanges,
   useAdminInteractions,
@@ -89,13 +90,16 @@ export function AdminPromotionEditor({
     setNotice('Se cargó la última versión guardada.');
   }
   const componentsAvailable = isPromotionComponentsAvailable(draft, products);
-  const state = !draft.active
-    ? 'Pausada'
-    : draft.hidden
-      ? 'Oculta'
-      : !draft.available || !componentsAvailable
-        ? 'Agotada'
-        : 'Publicada';
+  const stateFor = (promotion: PromotionSettings) =>
+    !promotion.active
+      ? 'Pausada'
+      : promotion.hidden
+        ? 'Oculta'
+        : !promotion.available ||
+            !isPromotionComponentsAvailable(promotion, products)
+          ? 'SOLD OUT'
+          : 'Disponible';
+  const state = stateFor(draft);
   return (
     <section className="admin-promotions-workspace">
       <div className="admin-promotion-selector" aria-label="Elegir promoción">
@@ -112,6 +116,9 @@ export function AdminPromotionEditor({
               <small>Paquete {index + 1}</small>
               <strong>{p.names.es}</strong>
               <b>${(p.priceCents / 100).toFixed(2)} USD</b>
+              <small className="admin-promotion-stock" data-state={stateFor(p)}>
+                {stateFor(p)}
+              </small>
             </span>
           </button>
         ))}
@@ -209,6 +216,22 @@ export function AdminPromotionEditor({
             <div className="admin-promotion-fields">
               <section className="admin-form-group">
                 <h3>Precio y publicación</h3>
+                <AdminAvailabilityControl
+                  label="Disponibilidad del paquete"
+                  available={draft.available && componentsAvailable}
+                  onChange={(available) =>
+                    patch({
+                      available,
+                      active: true,
+                      inventorySource: 'package',
+                    })
+                  }
+                />
+                <p className="admin-field-help">
+                  Elige Disponible o SOLD OUT y pulsa Guardar promoción. El
+                  estado de este paquete se controla por separado del stock de
+                  las variedades individuales.
+                </p>
                 <div className="admin-promotion-price">
                   <label htmlFor="admin-promo-price">
                     Precio del paquete · USD
@@ -251,33 +274,24 @@ export function AdminPromotionEditor({
                       </small>
                     </span>
                   </label>
-                  <label htmlFor="admin-promo-available">
-                    <input
-                      id="admin-promo-available"
-                      type="checkbox"
-                      checked={draft.available}
-                      onChange={(e) => patch({ available: e.target.checked })}
-                    />
-                    <span>
-                      Permitir compra del paquete
-                      <small>
-                        {draft.inventorySource === 'package'
-                          ? 'Paquete con existencias propias. Se controla por separado de las variedades individuales.'
-                          : 'También requiere existencias de sus productos.'}
-                      </small>
-                    </span>
-                  </label>
                 </div>
                 {!componentsAvailable ? (
                   <p className="admin-inline-warning">
-                    Algún producto del paquete no tiene existencias. La
-                    promoción no estará disponible para compra.
+                    Este paquete está vinculado a variedades agotadas. Para
+                    vender paquetes que ya tengas preparados, elige Disponible y
+                    guarda la promoción.
                   </p>
                 ) : null}
               </section>
               <section className="admin-form-group">
                 <h3>Contenido del paquete</h3>
                 <ul className="admin-bundle-contents">
+                  {draft.includedVarieties?.map((variety) => (
+                    <li key={variety.slug}>
+                      {products.find((product) => product.slug === variety.slug)
+                        ?.name || variety.name}
+                    </li>
+                  ))}
                   {draft.components.map((c) => (
                     <li key={c.slug}>
                       {c.quantity} ×{' '}

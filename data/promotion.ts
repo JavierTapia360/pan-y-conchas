@@ -33,6 +33,7 @@ export type PromotionSettings = {
   active: boolean;
   available: boolean;
   inventorySource?: 'components' | 'package';
+  includedVarieties?: readonly { slug: string; name: string }[];
   hidden: boolean;
   updatedAt: string | null;
   components: readonly {
@@ -72,6 +73,28 @@ export const promotionDefaults: PromotionSettings = {
 };
 
 export const additionalPromotions: readonly PromotionSettings[] = [
+  {
+    slug: 'lupeso',
+    names: { es: 'LUPESO', en: 'LUPESO' },
+    descriptions: {
+      es: 'Black Candy Crush + Bubblegum Gelato. $300 USD con envío gratis.',
+      en: 'Black Candy Crush + Bubblegum Gelato. $300 USD with free shipping.',
+    },
+    image: assets.promotion.lupeso,
+    componentMedia: true,
+    priceCents: 30000,
+    shippingIncluded: true,
+    active: true,
+    available: true,
+    inventorySource: 'package',
+    hidden: false,
+    updatedAt: null,
+    components: [],
+    includedVarieties: [
+      { slug: 'black-candy-crush', name: 'Black Candy Crush' },
+      { slug: 'bubble-gum', name: 'Bubblegum Gelato' },
+    ],
+  },
   {
     slug: 'christmas-white-gummies-zkittlez',
     names: { es: 'Super OZ promocion', en: 'Super OZ promocion' },

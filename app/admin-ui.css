@@ -581,7 +581,8 @@
   white-space: nowrap;
 }
 .admin-workspace .admin-status-pill[data-state='Agotado'],
-.admin-workspace .admin-status-pill[data-state='Agotada'] {
+.admin-workspace .admin-status-pill[data-state='Agotada'],
+.admin-workspace .admin-status-pill[data-state='SOLD OUT'] {
   background: #fff0f0;
   color: #9e3641;
 }
@@ -1056,6 +1057,26 @@
 .admin-workspace .admin-promotion-selector b {
   font-size: 11px;
   font-weight: 500;
+}
+.admin-workspace .admin-promotion-selector .admin-promotion-stock {
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f0f2f3;
+  color: var(--admin-muted);
+  font-weight: 600;
+}
+.admin-workspace
+  .admin-promotion-selector
+  .admin-promotion-stock[data-state='Disponible'] {
+  color: var(--admin-accent);
+  background: var(--admin-tint);
+}
+.admin-workspace
+  .admin-promotion-selector
+  .admin-promotion-stock[data-state='SOLD OUT'] {
+  color: var(--admin-danger);
+  background: #fff0f1;
 }
 .admin-workspace .admin-promotion-card {
   padding: 0;

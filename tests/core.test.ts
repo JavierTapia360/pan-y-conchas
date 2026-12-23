@@ -47,6 +47,7 @@ describe('core rules', () => {
       promotions.map(({ slug, priceCents }) => ({ slug, priceCents })),
     ).toEqual([
       { slug: 'test-run', priceCents: 6500 },
+      { slug: 'lupeso', priceCents: 30000 },
       { slug: 'christmas-white-gummies-zkittlez', priceCents: 19199 },
       { slug: 'christmas-jelly-bubblegum-qp', priceCents: 56000 },
       { slug: 'christmas-white-gummies-zkittlez-qp', priceCents: 59200 },
@@ -468,7 +469,12 @@ describe('core rules', () => {
         ).items,
       ).toEqual([]);
     }
-    expect(isPromotionComponentsAvailable(promotions[2], products)).toBe(false);
+    expect(
+      isPromotionComponentsAvailable(
+        promotions.find((p) => p.slug === 'christmas-jelly-bubblegum-qp')!,
+        products,
+      ),
+    ).toBe(false);
   });
 
   it('quotes checkout totals from catalog data and enforces combined stock', () => {

@@ -68,6 +68,7 @@ export default async function catalog(request: Request) {
       value = {
         ...parsed.data,
         components: original.components,
+        includedVarieties: original.includedVarieties,
         updatedAt: new Date().toISOString(),
       };
     }

@@ -20,6 +20,7 @@ import {
 } from '@/data/products';
 import type { MediaLibraryItem } from '@/lib/media-library';
 import { AdminMediaUpload } from '@/components/admin-media-upload';
+import { AdminAvailabilityControl } from '@/components/admin-availability-control';
 
 type Props = {
   product: Product;
@@ -229,25 +230,12 @@ export function AdminProductEditor({
               <h3>Precios y existencias</h3>
             </div>
           </div>
-          <fieldset className="admin-availability-control">
-            <legend>Estado del producto</legend>
-            <button
-              type="button"
-              className={available ? 'active available' : ''}
-              aria-pressed={available}
-              onClick={() => setAvailability(true)}
-            >
-              Disponible
-            </button>
-            <button
-              type="button"
-              className={!available ? 'active sold-out' : ''}
-              aria-pressed={!available}
-              onClick={() => setAvailability(false)}
-            >
-              Agotado
-            </button>
-          </fieldset>
+          <AdminAvailabilityControl
+            label="Estado del producto"
+            available={available}
+            onChange={setAvailability}
+            soldOutLabel="Agotado"
+          />
           <p className="admin-field-help">
             Marcar como agotado pone todas las existencias en cero. Un precio
             vacío desactiva la compra de esa presentación. Todos los importes

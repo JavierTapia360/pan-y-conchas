@@ -63,6 +63,11 @@ export function isPromotionComponentsAvailable(
   promotion: PromotionSettings,
   products: readonly Product[],
 ) {
+  if (!promotion.components.length)
+    return (
+      promotion.inventorySource === 'package' &&
+      Boolean(promotion.includedVarieties?.length)
+    );
   return promotion.components.every((component) => {
     const product = products.find((item) => item.slug === component.slug);
     return Boolean(

@@ -51,32 +51,53 @@ export const productSettingsSchema = z.object({
   hidden: z.boolean(),
   sortOrder: z.number().int().min(0).max(10000),
 });
-export const promotionSettingsSchema = z.object({
-  slug: z.string(),
-  names: translation,
-  descriptions: translation,
-  image: mediaPath,
-  gallery: z.array(mediaPath).min(1).max(10).optional(),
-  componentMedia: z.boolean().optional(),
-  priceCents: z.number().int().min(1).max(10000000),
-  normalPriceCents: z.number().int().min(0).max(10000000).optional(),
-  shippingIncluded: z.boolean(),
-  inventorySource: z.enum(['components', 'package']).optional(),
-  active: z.boolean(),
-  available: z.boolean(),
-  hidden: z.boolean(),
-  updatedAt: z.string().nullable(),
-  components: z
-    .array(
-      z.object({
-        slug: z.string(),
-        presentation: z.enum(['halfOz', 'oz', 'qp', 'sample3_5g']),
-        quantity: z.literal(1),
-      }),
-    )
-    .min(1)
-    .max(10),
-});
+export const promotionSettingsSchema = z
+  .object({
+    slug: z.string(),
+    names: translation,
+    descriptions: translation,
+    image: mediaPath,
+    gallery: z.array(mediaPath).min(1).max(10).optional(),
+    componentMedia: z.boolean().optional(),
+    priceCents: z.number().int().min(1).max(10000000),
+    normalPriceCents: z.number().int().min(0).max(10000000).optional(),
+    shippingIncluded: z.boolean(),
+    inventorySource: z.enum(['components', 'package']).optional(),
+    includedVarieties: z
+      .array(
+        z.object({
+          slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+          name: z.string().trim().min(1).max(120),
+        }),
+      )
+      .min(1)
+      .max(10)
+      .optional(),
+    active: z.boolean(),
+    available: z.boolean(),
+    hidden: z.boolean(),
+    updatedAt: z.string().nullable(),
+    components: z
+      .array(
+        z.object({
+          slug: z.string(),
+          presentation: z.enum(['halfOz', 'oz', 'qp', 'sample3_5g']),
+          quantity: z.literal(1),
+        }),
+      )
+      .min(0)
+      .max(10),
+  })
+  .refine(
+    (value) =>
+      (value.components.length > 0 ||
+        Boolean(value.includedVarieties?.length)) &&
+      (!value.includedVarieties?.length || value.inventorySource === 'package'),
+    {
+      message:
+        'A package must have contents; named varieties require package inventory.',
+    },
+  );
 export type CommerceCatalog = {
   products: Product[];
   promotions: PromotionSettings[];

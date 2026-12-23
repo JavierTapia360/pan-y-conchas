@@ -633,10 +633,16 @@ export function AdminOrdersPanel({
                         <ul>
                           {item.contents.map((component) => (
                             <li key={component.slug}>
-                              {component.quantity * item.quantity} ×{' '}
-                              {component.name} ·{' '}
-                              {getBundlePresentationLabel(
-                                component.presentation,
+                              {component.presentation === 'included' ? (
+                                component.name
+                              ) : (
+                                <>
+                                  {component.quantity * item.quantity} ×{' '}
+                                  {component.name} ·{' '}
+                                  {getBundlePresentationLabel(
+                                    component.presentation,
+                                  )}
+                                </>
                               )}
                             </li>
                           ))}
@@ -932,8 +938,15 @@ export function AdminOrdersPanel({
                     </p>
                     {item.contents.map((c) => (
                       <p key={c.slug}>
-                        — {c.quantity * item.quantity} × {c.name} /{' '}
-                        {getBundlePresentationLabel(c.presentation)}
+                        —{' '}
+                        {c.presentation === 'included' ? (
+                          c.name
+                        ) : (
+                          <>
+                            {c.quantity * item.quantity} × {c.name} /{' '}
+                            {getBundlePresentationLabel(c.presentation)}
+                          </>
+                        )}
                       </p>
                     ))}
                   </div>

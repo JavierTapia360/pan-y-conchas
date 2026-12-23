@@ -34,7 +34,7 @@ export type CheckoutQuote = {
     contents?: {
       slug: string;
       name: string;
-      presentation: BundlePresentation;
+      presentation: BundlePresentation | 'included';
       quantity: number;
     }[];
   }[];
@@ -124,12 +124,22 @@ export function quoteCheckout(
       presentation: 'bundle' as const,
       quantity: item.quantity,
       unitPriceCents: promotion.priceCents,
-      contents: promotion.components.map((component) => ({
-        ...component,
-        name: catalog.products.find(
-          (product) => product.slug === component.slug,
-        )!.name,
-      })),
+      contents: [
+        ...promotion.components.map((component) => ({
+          ...component,
+          name: catalog.products.find(
+            (product) => product.slug === component.slug,
+          )!.name,
+        })),
+        ...(promotion.includedVarieties || []).map((variety) => ({
+          slug: variety.slug,
+          name:
+            catalog.products.find((product) => product.slug === variety.slug)
+              ?.name || variety.name,
+          presentation: 'included' as const,
+          quantity: 1,
+        })),
+      ],
     };
   });
 
