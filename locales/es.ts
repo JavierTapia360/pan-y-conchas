@@ -51,7 +51,7 @@ export const es = {
   },
   home: {
     eyebrow: 'EXCLUSIVE DROP Y WAX / 2026',
-    title: 'CANNABIS EXÓTICO',
+    title: 'VARIEDADES',
     subtitle: 'CALIDAD ANTES QUE CANTIDAD',
     flowerCta: 'Ver Exclusive Drop',
     waxCta: 'Ver wax',

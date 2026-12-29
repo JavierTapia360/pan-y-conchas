@@ -50,7 +50,7 @@ export const en = {
   },
   home: {
     eyebrow: 'EXCLUSIVE DROP & WAX / 2026',
-    title: 'EXOTIC CANNABIS',
+    title: 'VARIETIES',
     subtitle: 'QUALITY OVER QUANTITY',
     flowerCta: 'Explore Exclusive Drop',
     waxCta: 'Explore wax',
