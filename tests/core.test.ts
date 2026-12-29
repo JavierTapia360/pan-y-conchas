@@ -192,7 +192,7 @@ describe('core rules', () => {
     );
     expect('video' in assets.wax).toBe(false);
   });
-  it('uses the final bilingual slogan and product attributes without THC', () => {
+  it('uses the bilingual slogan without effect or variety-type claims in product copy', () => {
     expect(es.about.title).toBe(
       'CULTIVANDO SUEÑOS, COSECHANDO LO EXTRAORDINARIO',
     );
@@ -200,24 +200,23 @@ describe('core rules', () => {
       'CULTIVATING DREAMS, HARVESTING THE EXTRAORDINARY',
     );
 
-    const bySlug = new Map(products.map((product) => [product.slug, product]));
-    expect(bySlug.get('mac-1')?.attributes).toEqual({
-      en: ['HYBRID', 'GAS / CANDY', 'EUPHORIA', 'HAPPY', 'CREATIVITY'],
-      es: ['HÍBRIDA', 'GAS / CANDY', 'EUFORIA', 'ALEGRE', 'CREATIVIDAD'],
-    });
-    expect(bySlug.get('jelly-donut')?.attributes).toEqual({
-      en: ['HYBRID', 'CANDY', 'JOYFUL', 'RELAXING'],
-      es: ['HÍBRIDA', 'CANDY', 'ALEGRÍA', 'RELAJANTE'],
-    });
-    expect(bySlug.get('skittles')?.attributes).toEqual({
-      en: ['INDICA', 'SWEET', 'RELAXING', 'HAPPY'],
-      es: ['ÍNDICA', 'DULCE', 'RELAJANTE', 'ALEGRE'],
-    });
-    expect(bySlug.get('frosted-fuel')?.attributes).toEqual({
-      en: ['HYBRID', 'SWEET', 'EUPHORIA', 'RELAXATION', 'CREATIVITY'],
-      es: ['HÍBRIDA', 'DULCE', 'EUFORIA', 'RELAJACIÓN', 'CREATIVIDAD'],
-    });
-    expect(JSON.stringify(products)).not.toMatch(/THC/i);
+    expect(
+      products.every(
+        (product) =>
+          product.attributes.es.length === 0 &&
+          product.attributes.en.length === 0,
+      ),
+    ).toBe(true);
+    expect(
+      JSON.stringify(
+        products.map(({ description, attributes }) => ({
+          description,
+          attributes,
+        })),
+      ),
+    ).not.toMatch(
+      /THC|INDICA|ÍNDICA|HYBRID|HÍBRIDA|EUPHORIA|EUFORIA|RELAX|RELAJ|FLOWER|FLORAL/i,
+    );
   });
   it('uses the approved bilingual client copy and official brand assets', () => {
     expect(en.announcement).toBe('CUATESFARMZ · Catalog');
