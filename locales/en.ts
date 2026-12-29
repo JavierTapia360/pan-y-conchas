@@ -8,7 +8,7 @@ export const en = {
     menu: 'Open menu',
     close: 'Close menu',
   },
-  announcement: 'Standard shipping $17 · Free shipping on selected promotions',
+  announcement: 'CUATESFARMZ · Catalog',
   language: {
     label: 'Language',
     select: 'Select language',
@@ -151,7 +151,7 @@ export const en = {
       },
       {
         q: 'Can I place an order here?',
-        a: 'Review your cart and continue to Stripe to enter delivery details and pay in USD. If checkout is still in test mode, this is clearly indicated before you continue.',
+        a: 'Online checkout and card payments are disabled on this website.',
       },
       {
         q: 'Can I change the website language?',

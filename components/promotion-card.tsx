@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_PROMOTIONS_ENABLED } from '@/lib/storefront-status';
 
 import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
@@ -22,7 +23,8 @@ export function PromotionCard({ promotion }: { promotion: PromotionSettings }) {
   const item = toPromotionCartProduct(promotion, language, products);
   const available =
     promotion.available && isPromotionComponentsAvailable(promotion, products);
-  if (!promotion.active || promotion.hidden) return null;
+  if (!PUBLIC_PROMOTIONS_ENABLED || !promotion.active || promotion.hidden)
+    return null;
   return (
     <article
       className={`product-card promotion-card ${available ? '' : 'sold-out'}`}

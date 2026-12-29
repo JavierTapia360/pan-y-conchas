@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_PROMOTIONS_ENABLED } from '@/lib/storefront-status';
 
 import { PromotionArtwork } from '@/components/promotion-artwork';
 import Link from '@/components/static-link';
@@ -20,6 +21,9 @@ import { shouldShowPromotion } from '@/lib/promotion-visibility';
 export const PROMOTION_SESSION_KEY = 'gf_promo_seen_session_v2';
 
 export function PromotionModal() {
+  return PUBLIC_PROMOTIONS_ENABLED ? <ActivePromotionModal /> : null;
+}
+function ActivePromotionModal() {
   const { language } = useLanguage();
   const { promotions } = usePromotionStore();
   const products = useCatalog();

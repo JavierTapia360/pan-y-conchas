@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_PROMOTIONS_ENABLED } from '@/lib/storefront-status';
 
 import { PromotionGallery } from '@/components/promotion-gallery';
 import Link from '@/components/static-link';
@@ -23,7 +24,7 @@ export function PromotionDetail({ slug }: { slug: string }) {
   const { promotions } = usePromotionStore();
   const { language } = useLanguage();
   const promotion = promotions.find((item) => item.slug === slug);
-  if (!promotion)
+  if (!PUBLIC_PROMOTIONS_ENABLED || !promotion)
     return (
       <div className="product-page">
         <SiteHeader />

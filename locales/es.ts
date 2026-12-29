@@ -8,8 +8,7 @@ export const es = {
     menu: 'Abrir menú',
     close: 'Cerrar menú',
   },
-  announcement:
-    'Envío estándar $17 · Envío gratis en promociones seleccionadas',
+  announcement: 'CUATESFARMZ · Catálogo',
   language: {
     label: 'Idioma',
     select: 'Seleccionar idioma',
@@ -154,7 +153,7 @@ export const es = {
       },
       {
         q: '¿Puedo hacer un pedido aquí?',
-        a: 'Revisa tu carrito y continúa a Stripe para ingresar tus datos de entrega y pagar en USD. Si el pago aún está en pruebas, se indicará claramente antes de continuar.',
+        a: 'Las compras en línea y el pago con tarjeta están desactivados en esta web.',
       },
       {
         q: '¿Puedo cambiar el idioma?',

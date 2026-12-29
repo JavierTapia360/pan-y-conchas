@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_PROMOTIONS_ENABLED } from '@/lib/storefront-status';
 
 import { PromotionArtwork } from '@/components/promotion-artwork';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -11,6 +12,9 @@ import { useCatalog } from '@/hooks/use-catalog';
 import { isPromotionComponentsAvailable } from '@/data/catalog-cart';
 
 export function PromotionCarousel() {
+  return PUBLIC_PROMOTIONS_ENABLED ? <ActivePromotionCarousel /> : null;
+}
+function ActivePromotionCarousel() {
   const { language, copy } = useLanguage();
   const { promotions } = usePromotionStore();
   const products = useCatalog();
