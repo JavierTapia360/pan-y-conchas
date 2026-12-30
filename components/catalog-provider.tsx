@@ -17,16 +17,19 @@ import {
 } from '@/lib/commerce-store';
 type CatalogContextValue = {
   products: Product[];
+  catalogSettled: boolean;
   saveProduct: (product: Product, version?: number) => Promise<void>;
   resetCatalog: () => void;
 };
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(getDefaultCatalog);
+  const [catalogSettled, setCatalogSettled] = useState(false);
   const refresh = useCallback(() => {
     void fetchCommerceCatalog()
       .then((catalog) => setProducts(catalog.products))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCatalogSettled(true));
   }, []);
   useEffect(() => {
     refresh();
@@ -46,13 +49,14 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<CatalogContextValue>(
     () => ({
       products,
+      catalogSettled,
       async saveProduct(product, version) {
         await saveCommerceSetting('product', product, version);
         setProducts(currentCommerceCatalog().products);
       },
       resetCatalog: refresh,
     }),
-    [products, refresh],
+    [products, refresh, catalogSettled],
   );
   return (
     <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>

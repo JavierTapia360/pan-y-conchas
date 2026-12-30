@@ -15,11 +15,11 @@ import {
 import { useCatalogCart } from '@/components/catalog-cart-provider';
 import {
   getCatalogPresentationLabel,
-  getCatalogPrice,
   getCatalogStockLimit,
   isCatalogPresentationAvailable,
 } from '@/data/catalog-cart';
 import { useLanguage } from '@/components/language-context';
+import { MAX_ORDER_LINE_QUANTITY } from '@/lib/manual-order';
 import {
   Sheet,
   SheetClose,
@@ -45,10 +45,12 @@ import {
 export function CatalogCartDrawer() {
   const { copy, language } = useLanguage();
   const {
-    items,
-    products,
+    lines,
     count,
     subtotalCents,
+    discountCents,
+    discountPercent,
+    waxSavingsCents,
     shippingCents,
     totalCents,
     open,
@@ -64,10 +66,7 @@ export function CatalogCartDrawer() {
       currency: 'USD',
     },
   );
-  const lines = items.flatMap((item) => {
-    const product = products.find((entry) => entry.slug === item.slug);
-    return product && item.quantity > 0 ? [{ ...item, product }] : [];
-  });
+  const es = language === 'es';
 
   return (
     <Sheet open={open} onOpenChange={setOpen} modal="trap-focus">
@@ -104,105 +103,119 @@ export function CatalogCartDrawer() {
           </div>
         ) : (
           <div className="catalog-cart-lines" aria-label={copy.cart.title}>
-            {lines.map(({ product, presentation, quantity }) => {
-              const stock = getCatalogStockLimit(product, presentation);
-              const available = isCatalogPresentationAvailable(
-                product,
-                presentation,
-              );
-              const price = getCatalogPrice(product, presentation);
-              const presentationLabel = getCatalogPresentationLabel(
-                presentation,
-                language,
-              );
-              return (
-                <article key={`${product.slug}:${presentation}`}>
-                  <Link
-                    prefetch={false}
-                    href={product.href}
-                    onClick={() => setOpen(false)}
-                  >
-                    <span className="catalog-line-art">
-                      {product.promotion?.gallery?.length ? (
-                        <PromotionArtwork
-                          promotion={product.promotion}
-                          alt=""
-                          sizes="112px"
-                        />
-                      ) : product.kind === 'flower' ? (
-                        <ProductPhoto
-                          src={product.images[0]}
-                          slug={product.slug}
-                          alt=""
-                          sizes="112px"
-                        />
-                      ) : (
-                        <Image
-                          src={product.images[0]}
-                          alt=""
-                          fill
-                          sizes="112px"
-                        />
-                      )}
-                    </span>
-                  </Link>
-                  <div>
-                    <p>
-                      {available ? copy.status.available : copy.status.soldOut}
-                    </p>
-                    <h3>{product.name}</h3>
-                    <span className="catalog-cart-presentation">
-                      {copy.cart.presentation}: <b>{presentationLabel}</b>
-                    </span>
-                    <strong>
-                      {price == null
-                        ? copy.cart.pricePending
-                        : currency.format(price / 100)}
-                    </strong>
-                    <div className="catalog-cart-quantity">
-                      <button
-                        onClick={() =>
-                          setQuantity(product.slug, presentation, quantity - 1)
-                        }
-                        disabled={quantity <= 0}
-                        aria-label={`${copy.cart.decrease} ${product.name}`}
-                      >
-                        <Minus aria-hidden="true" />
-                      </button>
-                      <output aria-label={`${copy.cart.quantity}: ${quantity}`}>
-                        {quantity}
-                      </output>
-                      <button
-                        onClick={() =>
-                          setQuantity(product.slug, presentation, quantity + 1)
-                        }
-                        disabled={
-                          !available || (stock !== null && quantity >= stock)
-                        }
-                        aria-label={`${copy.cart.increase} ${product.name} ${presentationLabel}`}
-                      >
-                        <Plus aria-hidden="true" />
-                      </button>
-                    </div>
-                    {stock !== null && quantity >= stock && (
-                      <small>
-                        {copy.cart.onlyAvailable.replace(
-                          '{stock}',
-                          String(stock),
+            {lines.map(
+              ({ product, presentation, quantity, unitPriceCents: price }) => {
+                const stock = getCatalogStockLimit(product, presentation);
+                const available = isCatalogPresentationAvailable(
+                  product,
+                  presentation,
+                );
+                const presentationLabel = getCatalogPresentationLabel(
+                  presentation,
+                  language,
+                );
+                return (
+                  <article key={`${product.slug}:${presentation}`}>
+                    <Link
+                      prefetch={false}
+                      href={
+                        presentation === 'testRunSample'
+                          ? '/flower/test-run'
+                          : product.href
+                      }
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className="catalog-line-art">
+                        {product.promotion?.gallery?.length ? (
+                          <PromotionArtwork
+                            promotion={product.promotion}
+                            alt=""
+                            sizes="112px"
+                          />
+                        ) : product.kind === 'flower' ? (
+                          <ProductPhoto
+                            src={product.images[0]}
+                            slug={product.slug}
+                            alt=""
+                            sizes="112px"
+                          />
+                        ) : (
+                          <Image
+                            src={product.images[0]}
+                            alt=""
+                            fill
+                            sizes="112px"
+                          />
                         )}
-                      </small>
-                    )}
-                  </div>
-                  <button
-                    className="catalog-cart-remove"
-                    onClick={() => remove(product.slug, presentation)}
-                    aria-label={`${copy.cart.remove} ${product.name}`}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </button>
-                </article>
-              );
-            })}
+                      </span>
+                    </Link>
+                    <div>
+                      <p>
+                        {available
+                          ? copy.status.available
+                          : copy.status.soldOut}
+                      </p>
+                      <h3>{product.name}</h3>
+                      <span className="catalog-cart-presentation">
+                        {copy.cart.presentation}: <b>{presentationLabel}</b>
+                      </span>
+                      <strong>{currency.format(price / 100)}</strong>
+                      <div className="catalog-cart-quantity">
+                        <button
+                          onClick={() =>
+                            setQuantity(
+                              product.slug,
+                              presentation,
+                              quantity - 1,
+                            )
+                          }
+                          disabled={quantity <= 0}
+                          aria-label={`${copy.cart.decrease} ${product.name}`}
+                        >
+                          <Minus aria-hidden="true" />
+                        </button>
+                        <output
+                          aria-label={`${copy.cart.quantity}: ${quantity}`}
+                        >
+                          {quantity}
+                        </output>
+                        <button
+                          onClick={() =>
+                            setQuantity(
+                              product.slug,
+                              presentation,
+                              quantity + 1,
+                            )
+                          }
+                          disabled={
+                            !available ||
+                            quantity >= (stock ?? MAX_ORDER_LINE_QUANTITY)
+                          }
+                          aria-label={`${copy.cart.increase} ${product.name} ${presentationLabel}`}
+                        >
+                          <Plus aria-hidden="true" />
+                        </button>
+                      </div>
+                      {stock !== null && quantity >= stock && (
+                        <small>
+                          {copy.cart.onlyAvailable.replace(
+                            '{stock}',
+                            String(stock),
+                          )}
+                        </small>
+                      )}
+                    </div>
+                    <button
+                      className="catalog-cart-remove"
+                      onClick={() => remove(product.slug, presentation)}
+                      aria-label={`${copy.cart.remove} ${product.name}`}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  </article>
+                );
+              },
+            )}
           </div>
         )}
 
@@ -212,6 +225,21 @@ export function CatalogCartDrawer() {
               <div className="catalog-cart-summary">
                 <span>{copy.cart.subtotal}</span>
                 <strong>{currency.format(subtotalCents / 100)}</strong>
+                {discountCents > 0 && (
+                  <>
+                    <span>
+                      {es ? 'Descuento por piezas' : 'Piece discount'} (
+                      {discountPercent} %)
+                    </span>
+                    <strong>−{currency.format(discountCents / 100)}</strong>
+                  </>
+                )}
+                {waxSavingsCents > 0 && (
+                  <>
+                    <span>{es ? 'Ahorro por packs' : 'Pack savings'}</span>
+                    <strong>−{currency.format(waxSavingsCents / 100)}</strong>
+                  </>
+                )}
                 <span>
                   {shippingCents === 0
                     ? copy.cart.shippingIncluded

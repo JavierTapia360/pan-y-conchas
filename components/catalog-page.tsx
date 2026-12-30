@@ -5,13 +5,11 @@ import { SiteFooter } from '@/components/site-footer';
 import { ProductCard } from '@/components/product-card';
 import { useLanguage } from '@/components/language-context';
 import { useCatalog } from '@/hooks/use-catalog';
-import { PromotionCard } from '@/components/promotion-card';
-import { usePromotionStore } from '@/components/promotion-provider';
+import Link from '@/components/static-link';
 
 export function CatalogPage() {
-  const { copy } = useLanguage();
+  const { copy, language } = useLanguage();
   const visible = useCatalog().filter((product) => !product.hidden);
-  const { promotions } = usePromotionStore();
   return (
     <>
       <SiteHeader />
@@ -20,11 +18,15 @@ export function CatalogPage() {
           <p className="section-kicker">{copy.flower.kicker}</p>
           <h1>{copy.flower.title}</h1>
           <p>{copy.flower.intro}</p>
+          <Link
+            className="button button-dark"
+            href="/flower/test-run"
+            prefetch={false}
+          >
+            {language === 'es' ? 'Armar Test Run' : 'Build a Test Run'}
+          </Link>
         </header>
         <section className="catalog-grid">
-          {promotions.map((promotion) => (
-            <PromotionCard key={promotion.slug} promotion={promotion} />
-          ))}
           {visible.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}

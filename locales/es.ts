@@ -66,9 +66,9 @@ export const es = {
     featuredBody: 'Seis universos visuales. Un punto de vista inconfundible.',
     filmKicker: 'En movimiento',
     filmTitle: 'La planta toma el centro.',
-    waxKicker: 'Wax / Coming Soon',
-    waxTitle: 'Acabado oscuro. Núcleo dorado.',
-    waxBody: 'Un estudio preciso del dispositivo en negro, rojo y dorado.',
+    waxKicker: 'Wax',
+    waxTitle: 'Sluggers Super Switch',
+    waxBody: 'Presentación de 3 g por unidad, en packs de cinco.',
     brandLine: 'MISMAS PLANTAS. GENTE MÁS ALTA.',
     planeLine: 'EN EL AVIÓN LA VIDA ES MEJOR',
     cloudLine: 'VOLANDO POR LAS NUBES SIEMPRE NOS LA LLEVAMOS',
@@ -153,7 +153,7 @@ export const es = {
       },
       {
         q: '¿Puedo hacer un pedido aquí?',
-        a: 'Las compras en línea y el pago con tarjeta están desactivados en esta web.',
+        a: 'Arma tu carrito y abre el pedido en Telegram. Cuates confirma la disponibilidad, el envío y el pago por chat.',
       },
       {
         q: '¿Puedo cambiar el idioma?',
@@ -343,7 +343,7 @@ export const es = {
     adjusted:
       'El inventario cambió. La cantidad se ajustó a {stock} disponibles.',
     pricePending: 'Precio pendiente de configuración',
-    boundary: 'Revisa el total en USD y continúa al pago seguro con Stripe.',
+    boundary: 'Revisa el total en USD antes de abrir el pedido en Telegram.',
     clearTitle: '¿Vaciar el carrito?',
     clearBody:
       'Se eliminarán todos los productos guardados en este dispositivo.',

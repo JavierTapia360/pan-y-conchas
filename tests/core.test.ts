@@ -184,10 +184,14 @@ describe('core rules', () => {
       prices: { qp: 32250, oz: 11999, halfOz: 6499 },
     });
     expect(bySlug.get('bubble-gum')?.name).toBe('BUBBLEGUM GELATO');
-    const videos = products.map((product) => product.video);
+    const newVarieties = ['black-candy-crush', 'toad-venom', 'candy-gumbo'];
+    const existing = products.filter(
+      ({ slug }) => !newVarieties.includes(slug),
+    );
+    const videos = existing.map((product) => product.video);
     expect(videos.every(Boolean)).toBe(true);
     expect(new Set(videos).size).toBe(7);
-    expect(products.every((product) => Boolean(product.videoPoster))).toBe(
+    expect(existing.every((product) => Boolean(product.videoPoster))).toBe(
       true,
     );
     expect('video' in assets.wax).toBe(false);
@@ -269,7 +273,8 @@ describe('core rules', () => {
     expect(bySlug.get('bubble-gum')?.images).toHaveLength(5);
     expect(bySlug.get('cereal-milk')?.images).toHaveLength(5);
     expect(bySlug.get('white-gummies')?.images).toHaveLength(6);
-    expect(new Set(galleryImages).size).toBe(34);
+    expect(galleryImages).toHaveLength(37);
+    expect(new Set(galleryImages).size).toBe(galleryImages.length);
     expect(assets.mac1.video).toBe('/assets/Mac 1/Official MAC 1 HD.mp4');
     expect(assets.mac1.cover).toBe('/assets/flower/identity/mac-1-cover.png');
   });

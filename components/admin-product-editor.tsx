@@ -14,8 +14,9 @@ import {
 import { AdminMoneyInput } from '@/components/admin-money-input';
 import { useMemo, useRef } from 'react';
 import {
-  productPresentationLabels,
-  productPresentationOrder,
+  noOrderPrices,
+  orderPresentationLabels,
+  orderPresentationOrder,
   type Product,
 } from '@/data/products';
 import type { MediaLibraryItem } from '@/lib/media-library';
@@ -237,67 +238,42 @@ export function AdminProductEditor({
             soldOutLabel="Agotado"
           />
           <p className="admin-field-help">
-            Marcar como agotado pone todas las existencias en cero. Un precio
-            vacío desactiva la compra de esa presentación. Todos los importes
-            son USD.
+            Un precio vacío desactiva los pedidos de esa presentación. Todos los
+            importes son USD. Las existencias se confirman por Telegram.
           </p>
           <fieldset className="admin-variant-table">
             <legend className="sr-only">Precios por presentación</legend>
             <div className="admin-variant-head" aria-hidden="true">
               <span />
-              {productPresentationOrder.map((presentation) => (
+              {orderPresentationOrder.map((presentation) => (
                 <strong key={presentation}>
-                  {productPresentationLabels[presentation]}
+                  {orderPresentationLabels[presentation]}
                 </strong>
               ))}
             </div>
             <div className="admin-variant-row">
               <b>Precio</b>
-              {productPresentationOrder.map((presentation) => (
+              {orderPresentationOrder.map((presentation) => (
                 <label
                   key={presentation}
-                  data-presentation={productPresentationLabels[presentation]}
+                  data-presentation={orderPresentationLabels[presentation]}
                 >
                   <span className="sr-only">
-                    Precio {productPresentationLabels[presentation]}
+                    Precio {orderPresentationLabels[presentation]}
                   </span>
                   <i aria-hidden="true">$</i>
                   <AdminMoneyInput
-                    cents={product.prices[presentation]}
-                    label={`Precio ${productPresentationLabels[presentation]} en USD`}
+                    cents={product.orderPrices?.[presentation] ?? null}
+                    label={`Precio ${orderPresentationLabels[presentation]} en USD`}
                     onChange={(value) =>
                       onPatch({
-                        prices: { ...product.prices, [presentation]: value },
+                        orderPrices: {
+                          ...noOrderPrices,
+                          ...product.orderPrices,
+                          [presentation]: value,
+                        },
                       })
                     }
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="admin-variant-row">
-              <b>Existencias</b>
-              {productPresentationOrder.map((presentation) => (
-                <label
-                  key={presentation}
-                  data-presentation={productPresentationLabels[presentation]}
-                >
-                  <span className="sr-only">
-                    Existencias {productPresentationLabels[presentation]}
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    inputMode="numeric"
-                    value={product.stocks[presentation]}
-                    onChange={(event) => {
-                      const stock = Number(event.target.value);
-                      if (Number.isInteger(stock) && stock >= 0) {
-                        onPatch({
-                          stocks: { ...product.stocks, [presentation]: stock },
-                        });
-                      }
-                    }}
                   />
                 </label>
               ))}

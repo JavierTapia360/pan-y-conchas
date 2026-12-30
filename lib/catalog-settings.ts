@@ -35,6 +35,7 @@ export const productSettingsSchema = z.object({
   available: z.boolean(),
   updatedAt: z.string().nullable(),
   prices: z.object({ halfOz: price, oz: price, qp: price }),
+  orderPrices: z.object({ piece: price, hp: price, qp: price }).optional(),
   accent: z.enum(['candy', 'pink', 'ice', 'green']),
   images: z.array(mediaPath).min(1).max(30),
   cardImage: mediaPath.or(z.literal('')).optional(),

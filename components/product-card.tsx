@@ -23,8 +23,8 @@ export function ProductCard({ product }: { product: Product }) {
         <ProductPhoto
           slug={product.slug}
           src={productPreviewImage(product)}
-          alt={`${product.name} CUATESFARMZ product photo`}
-          fit="cover"
+          alt={product.name}
+          fit={product.images.length === 1 ? 'contain' : 'cover'}
           sizes="(max-width: 700px) 82vw, (max-width: 1100px) 45vw, 25vw"
         />
         {soldOut && <span className="sold-overlay">{copy.status.soldOut}</span>}

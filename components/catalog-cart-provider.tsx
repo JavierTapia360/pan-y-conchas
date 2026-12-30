@@ -15,16 +15,18 @@ import {
   isCatalogPresentation,
   isCatalogPresentationAvailable,
   toCatalogCartProduct,
-  toPromotionCartProduct,
+  TEST_RUN_SAMPLES_PER_PACK,
   type CatalogCartProduct,
   type CatalogPresentation,
 } from '@/data/catalog-cart';
-import { useCatalog } from '@/hooks/use-catalog';
-import { useWaxProduct } from '@/hooks/use-wax-product';
+import { useCatalogStore } from '@/components/catalog-provider';
+import { sluggersProduct } from '@/data/wax';
 import { track } from '@/lib/analytics';
 import { usePromotionStore } from '@/components/promotion-provider';
-import { useLanguage } from '@/components/language-context';
-import { calculateShippingCents } from '@/lib/shipping';
+import {
+  calculateManualOrder,
+  MAX_ORDER_LINE_QUANTITY,
+} from '@/lib/manual-order';
 
 export type CatalogCartItem = {
   slug: string;
@@ -62,6 +64,10 @@ export function reconcileCartItems(
   const next: CatalogCartItem[] = [];
 
   for (const item of items) {
+    if (!item || typeof item !== 'object') {
+      changed = true;
+      continue;
+    }
     const candidate = productBySlug.get(item.slug);
     const product = candidate
       ? {
@@ -90,7 +96,9 @@ export function reconcileCartItems(
     seen.add(key);
     const stock = getCatalogStockLimit(product, item.presentation);
     const quantity =
-      stock === null ? item.quantity : Math.min(item.quantity, stock);
+      stock === null
+        ? Math.min(item.quantity, MAX_ORDER_LINE_QUANTITY)
+        : Math.min(item.quantity, stock);
     if (quantity !== item.quantity) {
       changed = true;
       adjustment ||= {
@@ -105,48 +113,58 @@ export function reconcileCartItems(
   return { items: changed ? next : items, adjustment };
 }
 
-const CatalogCartContext = createContext<{
-  items: CatalogCartItem[];
-  products: CatalogCartProduct[];
-  count: number;
-  subtotalCents: number;
-  shippingCents: number;
-  totalCents: number;
-  open: boolean;
-  notice: CatalogCartNotice | null;
-  setOpen: (open: boolean) => void;
-  add: (
-    product: Product | CatalogCartProduct,
-    presentation: CatalogPresentation,
-  ) => void;
-  remove: (slug: string, presentation: CatalogPresentation) => void;
-  setQuantity: (
-    slug: string,
-    presentation: CatalogPresentation,
-    quantity: number,
-  ) => void;
-  clear: () => void;
-  dismissNotice: () => void;
-} | null>(null);
+const CatalogCartContext = createContext<
+  | ({
+      items: CatalogCartItem[];
+      products: CatalogCartProduct[];
+      count: number;
+      ready: boolean;
+      lines: Array<
+        CatalogCartItem & {
+          product: CatalogCartProduct;
+          unitPriceCents: number;
+        }
+      >;
+      open: boolean;
+      notice: CatalogCartNotice | null;
+      setOpen: (open: boolean) => void;
+      add: (
+        product: Product | CatalogCartProduct,
+        presentation: CatalogPresentation,
+      ) => void;
+      addSamples: (slugs: readonly string[]) => boolean;
+      remove: (slug: string, presentation: CatalogPresentation) => void;
+      setQuantity: (
+        slug: string,
+        presentation: CatalogPresentation,
+        quantity: number,
+      ) => void;
+      clear: () => void;
+      dismissNotice: () => void;
+    } & ReturnType<typeof calculateManualOrder>)
+  | null
+>(null);
 
 export function CatalogCartProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const catalogProducts = useCatalog();
-  const waxProduct = useWaxProduct();
-  const { promotions } = usePromotionStore();
-  const { language } = useLanguage();
+  const { products: catalogProducts, catalogSettled } = useCatalogStore();
+  const { promotion } = usePromotionStore();
+  const testRunAvailable =
+    promotion.active &&
+    promotion.available &&
+    !promotion.hidden &&
+    (promotion.remainingStock ?? promotion.stock ?? 1) > 0;
   const products = useMemo<CatalogCartProduct[]>(
     () => [
-      ...catalogProducts.map(toCatalogCartProduct),
-      ...promotions.map((promotion) =>
-        toPromotionCartProduct(promotion, language, catalogProducts),
+      ...catalogProducts.map((product) =>
+        toCatalogCartProduct(product, testRunAvailable),
       ),
-      { ...waxProduct },
+      sluggersProduct,
     ],
-    [catalogProducts, language, promotions, waxProduct],
+    [catalogProducts, testRunAvailable],
   );
   const [items, setItems] = useState<CatalogCartItem[]>([]);
   const [open, setOpen] = useState(false);
@@ -177,7 +195,7 @@ export function CatalogCartProvider({
   }, [hydrated, items]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !catalogSettled) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
@@ -202,7 +220,7 @@ export function CatalogCartProvider({
     return () => {
       active = false;
     };
-  }, [hydrated, products]);
+  }, [hydrated, catalogSettled, products]);
 
   useEffect(() => {
     if (!notice) return;
@@ -222,7 +240,8 @@ export function CatalogCartProvider({
       const product =
         products.find((item) => item.slug === requested.slug) ||
         normalizedRequested;
-      const stock = getCatalogStockLimit(product, presentation);
+      const stock =
+        getCatalogStockLimit(product, presentation) ?? MAX_ORDER_LINE_QUANTITY;
       if (!isCatalogPresentationAvailable(product, presentation)) {
         setNotice({
           id: Date.now(),
@@ -238,7 +257,7 @@ export function CatalogCartProvider({
       }
       const key = catalogCartItemKey({ slug: product.slug, presentation });
       const existing = items.find((item) => catalogCartItemKey(item) === key);
-      if (stock !== null && (existing?.quantity || 0) >= stock) {
+      if ((existing?.quantity || 0) >= stock) {
         setNotice({
           id: Date.now(),
           kind: 'limit',
@@ -272,6 +291,39 @@ export function CatalogCartProvider({
     [items, products],
   );
 
+  const addSamples = useCallback(
+    (slugs: readonly string[]) => {
+      if (slugs.length !== TEST_RUN_SAMPLES_PER_PACK) return false;
+      const presentation = 'testRunSample' as const;
+      const additions = new Map<string, number>();
+      for (const slug of slugs) {
+        const product = products.find((entry) => entry.slug === slug);
+        if (
+          !product ||
+          !isCatalogPresentationAvailable(product, presentation) ||
+          getCatalogPrice(product, presentation) == null
+        )
+          return false;
+        additions.set(slug, (additions.get(slug) ?? 0) + 1);
+      }
+      const next = [...items];
+      for (const [slug, added] of additions) {
+        const index = next.findIndex(
+          (line) => line.slug === slug && line.presentation === presentation,
+        );
+        const quantity = (next[index]?.quantity ?? 0) + added;
+        if (quantity > MAX_ORDER_LINE_QUANTITY) return false;
+        const line = { slug, presentation, quantity };
+        if (index >= 0) next[index] = line;
+        else next.push(line);
+      }
+      setItems(next);
+      setOpen(true);
+      return true;
+    },
+    [items, products],
+  );
+
   const setQuantity = useCallback(
     (
       slug: string,
@@ -280,6 +332,7 @@ export function CatalogCartProvider({
     ) => {
       const product = products.find((item) => item.slug === slug);
       if (!product) return;
+      if (!Number.isFinite(requestedQuantity)) return;
       const quantity = Math.max(0, Math.trunc(requestedQuantity));
       const key = catalogCartItemKey({ slug, presentation });
       if (quantity <= 0) {
@@ -289,8 +342,10 @@ export function CatalogCartProvider({
         return;
       }
       setItems((current) => {
-        const maximum = getCatalogStockLimit(product, presentation);
-        if (maximum !== null && quantity > maximum) {
+        const maximum =
+          getCatalogStockLimit(product, presentation) ??
+          MAX_ORDER_LINE_QUANTITY;
+        if (quantity > maximum) {
           setNotice({
             id: Date.now(),
             kind: 'limit',
@@ -303,8 +358,7 @@ export function CatalogCartProvider({
           catalogCartItemKey(item) === key
             ? {
                 ...item,
-                quantity:
-                  maximum === null ? quantity : Math.min(quantity, maximum),
+                quantity: Math.min(quantity, maximum),
               }
             : item,
         );
@@ -314,27 +368,28 @@ export function CatalogCartProvider({
   );
 
   const value = useMemo(() => {
-    const count = items.reduce((sum, item) => sum + item.quantity, 0);
-    const subtotalCents = items.reduce((sum, item) => {
+    const lines = reconcileCartItems(items, products).items.flatMap((item) => {
       const product = products.find((entry) => entry.slug === item.slug);
-      return (
-        sum +
-        (product ? getCatalogPrice(product, item.presentation) || 0 : 0) *
-          item.quantity
-      );
-    }, 0);
-    const shippingCents = calculateShippingCents(items, promotions);
+      const unitPriceCents = product
+        ? getCatalogPrice(product, item.presentation)
+        : null;
+      return product && unitPriceCents !== null
+        ? [{ ...item, product, unitPriceCents }]
+        : [];
+    });
+    const count = lines.reduce((sum, line) => sum + line.quantity, 0);
     return {
       items,
       products,
       count,
-      subtotalCents,
-      shippingCents,
-      totalCents: subtotalCents + shippingCents,
+      ready: hydrated && catalogSettled,
+      lines,
+      ...calculateManualOrder(lines),
       open,
       notice,
       setOpen,
       add,
+      addSamples,
       remove(slug: string, presentation: CatalogPresentation) {
         const key = catalogCartItemKey({ slug, presentation });
         setItems((current) =>
@@ -349,7 +404,17 @@ export function CatalogCartProvider({
         setNotice(null);
       },
     };
-  }, [add, items, notice, open, products, promotions, setQuantity]);
+  }, [
+    add,
+    addSamples,
+    items,
+    notice,
+    open,
+    products,
+    setQuantity,
+    hydrated,
+    catalogSettled,
+  ]);
 
   return (
     <CatalogCartContext.Provider value={value}>

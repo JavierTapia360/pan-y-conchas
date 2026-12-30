@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { CatalogCartPage } from '@/components/catalog-cart-page';
 
 export const metadata: Metadata = {
-  title: 'Academic order demonstration',
+  title: 'Order summary',
   description:
-    'A fictional order preview with a prefilled Telegram demo message.',
+    'Review your selection and prepare your order request in Telegram.',
   alternates: { canonical: '/cart' },
   robots: { index: false, follow: false },
 };

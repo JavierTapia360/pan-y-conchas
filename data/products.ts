@@ -7,6 +7,7 @@ export type Product = {
   available: boolean;
   updatedAt: string | null;
   prices: ProductPrices;
+  orderPrices?: OrderPrices;
   accent: 'candy' | 'pink' | 'ice' | 'green';
   images: readonly string[];
   cardImage?: string;
@@ -26,6 +27,19 @@ export const adminPresentationOrder = ['qp', 'oz', 'halfOz'] as const;
 export type ProductPresentation = (typeof productPresentationOrder)[number];
 export type ProductPrices = Record<ProductPresentation, number | null>;
 export type ProductStocks = Record<ProductPresentation, number>;
+
+export const orderPresentationOrder = ['piece', 'hp', 'qp'] as const;
+export type OrderPresentation = (typeof orderPresentationOrder)[number];
+export type OrderPrices = Record<OrderPresentation, number | null>;
+export const orderPresentationLabels: Record<OrderPresentation, string> = {
+  piece: '1 P',
+  hp: 'HP',
+  qp: 'QP',
+};
+export const noOrderPrices: OrderPrices = { piece: null, hp: null, qp: null };
+
+const prices850: OrderPrices = { piece: 106250, hp: 53125, qp: 26562 };
+const prices900: OrderPrices = { piece: 112500, hp: 56250, qp: 28125 };
 
 export const productPresentationLabels: Record<ProductPresentation, string> = {
   qp: 'QP',
@@ -47,6 +61,7 @@ export const products: Product[] = [
   {
     slug: 'skittles',
     name: 'ZKITTLEZ',
+    orderPrices: prices850,
     stocks: initialStocks(8),
     available: true,
     updatedAt: null,
@@ -69,6 +84,7 @@ export const products: Product[] = [
   {
     slug: 'jelly-donut',
     name: 'JELLY DONUT',
+    orderPrices: prices850,
     stocks: initialStocks(0),
     available: false,
     updatedAt: '2026-12-15T00:00:00.000Z',
@@ -135,6 +151,7 @@ export const products: Product[] = [
   {
     slug: 'bubble-gum',
     name: 'BUBBLEGUM GELATO',
+    orderPrices: prices900,
     stocks: initialStocks(0),
     available: false,
     updatedAt: '2026-12-15T00:00:00.000Z',
@@ -177,6 +194,7 @@ export const products: Product[] = [
   {
     slug: 'white-gummies',
     name: 'WHITE GUMMIES',
+    orderPrices: prices900,
     stocks: initialStocks(10),
     available: true,
     updatedAt: null,
@@ -195,7 +213,38 @@ export const products: Product[] = [
     hidden: false,
     sortOrder: 6,
   },
+  variant('black-candy-crush', 'Black Candy Crush', prices850, 'pink', 7),
+  variant('toad-venom', 'TOAD VENOM', prices900, 'green', 8),
+  variant('candy-gumbo', 'CANDY GUMBO', prices900, 'candy', 9),
 ];
+
+function variant(
+  slug: string,
+  name: string,
+  orderPrices: OrderPrices,
+  accent: Product['accent'],
+  sortOrder: number,
+): Product {
+  return {
+    slug,
+    name,
+    stocks: initialStocks(1),
+    available: true,
+    updatedAt: null,
+    prices: { halfOz: null, oz: null, qp: null },
+    orderPrices,
+    accent,
+    images: [`/assets/demo/varieties/${slug}.webp`],
+    description: {
+      es: 'Disponible en P, HP y QP. Confirma existencias al enviar tu solicitud.',
+      en: 'Available in P, HP and QP. Confirm stock when you send your request.',
+    },
+    attributes: { es: [], en: [] },
+    featured: false,
+    hidden: false,
+    sortOrder,
+  };
+}
 
 export function getProduct(slug: string) {
   return products.find((product) => product.slug === slug);

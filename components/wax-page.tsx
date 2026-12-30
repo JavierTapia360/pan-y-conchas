@@ -5,32 +5,62 @@ import { useState } from 'react';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { useLanguage } from '@/components/language-context';
-import { assets } from '@/data/assets';
+import { useCatalogCart } from '@/components/catalog-cart-provider';
+import { sluggersProduct, waxPackPrices } from '@/data/wax';
 
 export function WaxPage() {
-  const { copy, language, siteSettings } = useLanguage();
+  const { copy, language } = useLanguage();
+  const { add } = useCatalogCart();
   const [active, setActive] = useState(0);
-  const configuredHero = siteSettings.waxHero?.[language];
-  const waxImages = configuredHero?.startsWith('/assets/')
-    ? [
-        configuredHero,
-        ...assets.wax.images.filter((image) => image !== configuredHero),
-      ]
-    : [...assets.wax.images];
+  const es = language === 'es';
+  const currency = new Intl.NumberFormat(es ? 'es-US' : 'en-US', {
+    style: 'currency',
+    currency: 'USD',
+  });
+  const images = sluggersProduct.images;
   return (
     <div className="wax-page">
       <SiteHeader />
       <main>
         <section className="wax-hero">
           <div>
-            <p className="section-kicker">{copy.wax.kicker}</p>
-            <h1>{copy.wax.title}</h1>
-            <h2 className="wax-arriving">{copy.wax.comingSoon}</h2>
+            <p className="section-kicker">CUATESFARMZ / WAX</p>
+            <h1 className="wax-product-name">Sluggers Super Switch</h1>
+            <p>
+              {es
+                ? '3 g por unidad · 5 unidades por pack'
+                : '3 g per unit · 5 units per pack'}
+            </p>
+            <dl
+              className="wax-pack-prices"
+              aria-label={
+                es ? 'Precio por pack en USD' : 'Price per pack in USD'
+              }
+            >
+              {waxPackPrices.map(({ minimum, unitPriceCents }, index) => {
+                const next = waxPackPrices[index + 1]?.minimum;
+                return (
+                  <div key={minimum}>
+                    <dt>
+                      {next ? `${minimum}–${next - 1}` : `${minimum}+`} packs
+                    </dt>
+                    <dd>{currency.format(unitPriceCents / 100)} / pack</dd>
+                  </div>
+                );
+              })}
+            </dl>
+            <button
+              type="button"
+              className="button button-red"
+              onClick={() => add(sluggersProduct, 'waxPack')}
+            >
+              {es ? 'Añadir un pack al carrito' : 'Add one pack to cart'}
+            </button>
           </div>
           <div className="wax-hero-image">
             <Image
-              src={waxImages[0]}
-              alt="CUATESFARMZ black and gold wax device"
+              src={images[0]}
+              alt="Sluggers Super Switch 3G"
               fill
               priority
               sizes="(max-width: 800px) 100vw, 55vw"
@@ -39,30 +69,29 @@ export function WaxPage() {
         </section>
         <section className="wax-gallery">
           <div className="section-heading">
-            <div>
-              <p className="section-kicker">CUATESFARMZ / WAX</p>
-              <h2>{copy.wax.gallery}</h2>
-            </div>
-            <p>{copy.wax.disclaimer}</p>
+            <h2>{copy.wax.gallery}</h2>
           </div>
-          <div className="wax-main">
+          <div className={`wax-main sluggers-view sluggers-view-${active}`}>
             <Image
-              key={waxImages[active] || waxImages[0]}
-              src={waxImages[active] || waxImages[0]}
-              alt={`Wax device view ${active + 1}`}
+              src={images[active]}
+              alt={`${sluggersProduct.name} · ${active + 1}`}
               fill
               sizes="90vw"
             />
           </div>
           <div className="wax-thumbs">
-            {waxImages.map((image, index) => (
+            {images.map((image, index) => (
               <button
+                type="button"
                 key={image}
                 onClick={() => setActive(index)}
                 className={index === active ? 'active' : ''}
-                aria-label={`View wax image ${index + 1}`}
+                aria-pressed={index === active}
+                aria-label={`${es ? 'Ver foto' : 'View photo'} ${index + 1}`}
               >
-                <Image src={image} alt="" fill sizes="140px" />
+                <span className={`sluggers-view sluggers-view-${index}`}>
+                  <Image src={image} alt="" fill sizes="140px" />
+                </span>
               </button>
             ))}
           </div>

@@ -11,8 +11,8 @@ import { SectionReveal } from '@/components/section-reveal';
 import { NewsletterForm } from '@/components/newsletter-form';
 import { useLanguage } from '@/components/language-context';
 import { assets } from '@/data/assets';
+import { sluggersImages } from '@/data/wax';
 import { useCatalog } from '@/hooks/use-catalog';
-import { PromotionCarousel } from '@/components/promotion-carousel';
 import { HolidayWelcome, HolidaySprinkle } from '@/components/holiday-details';
 
 export default function Home() {
@@ -75,7 +75,6 @@ export default function Home() {
         </section>
 
         <HolidayWelcome />
-        <PromotionCarousel />
 
         <section className="category-strip" aria-label={copy.home.categories}>
           <Link prefetch={false} href="/flower">
@@ -91,8 +90,7 @@ export default function Home() {
             <strong>{copy.nav.flower}</strong>
           </Link>
           <Link prefetch={false} href="/wax">
-            <Image src={assets.wax.images[0]} alt="" fill sizes="50vw" />
-            <span>{copy.status.comingSoon}</span>
+            <Image src={sluggersImages[0]} alt="" fill sizes="50vw" />
             <strong>WAX</strong>
           </Link>
           <HolidaySprinkle kind="gifts" placement="categories" />
@@ -101,8 +99,8 @@ export default function Home() {
         <section className="wax-teaser">
           <div className="wax-photo">
             <Image
-              src={assets.wax.images[1]}
-              alt="Black and gold wax device"
+              src={sluggersImages[0]}
+              alt="Sluggers Super Switch 3G"
               fill
               sizes="(max-width: 800px) 100vw, 58vw"
             />

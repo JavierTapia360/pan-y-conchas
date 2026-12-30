@@ -29,8 +29,8 @@ import {
 } from '@/lib/commerce-store';
 import { useCatalogStore } from '@/components/catalog-provider';
 import {
-  adminPresentationOrder,
-  productPresentationLabels,
+  orderPresentationOrder,
+  orderPresentationLabels,
   type Product,
 } from '@/data/products';
 import { waxPresentationOrder } from '@/data/wax';
@@ -497,12 +497,12 @@ function ProtectedAdminDashboard() {
                         {status}
                       </strong>
                       <div className="admin-row-variants">
-                        {adminPresentationOrder.map((presentation) => (
+                        {orderPresentationOrder.map((presentation) => (
                           <span key={presentation}>
-                            <b>{productPresentationLabels[presentation]}</b>{' '}
-                            {product.prices[presentation] === null
+                            <b>{orderPresentationLabels[presentation]}</b>{' '}
+                            {product.orderPrices?.[presentation] == null
                               ? '—'
-                              : `$${(product.prices[presentation]! / 100).toFixed(2)}`}
+                              : `$${(product.orderPrices[presentation] / 100).toFixed(2)}`}
                           </span>
                         ))}
                       </div>

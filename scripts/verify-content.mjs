@@ -7,6 +7,9 @@ const products = fs.readFileSync(
 const slugs = [...products.matchAll(/slug: '([^']+)'/g)].map(
   (match) => match[1],
 );
+slugs.push(
+  ...[...products.matchAll(/variant\('([^']+)'/g)].map((match) => match[1]),
+);
 const invalid = slugs.filter(
   (slug) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
 );

@@ -8,7 +8,6 @@ import { CatalogCartToast } from '@/components/catalog-cart-toast';
 import { AnalyticsProvider } from '@/components/analytics-provider';
 import { CatalogProvider } from '@/components/catalog-provider';
 import { PromotionProvider } from '@/components/promotion-provider';
-import { PromotionModal } from '@/components/promotion-modal';
 import './globals.css';
 import './marketplace.css';
 import './holiday.css';
@@ -59,7 +58,6 @@ export default function RootLayout({
                     Skip to content
                   </a>
                   <AgeGate />
-                  <PromotionModal />
                   <AnalyticsProvider />
                   <div id="page-content">{children}</div>
                   <CatalogCartToast />

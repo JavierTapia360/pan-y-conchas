@@ -1,6 +1,10 @@
 import {
   productPresentationLabels,
   productPresentationOrder,
+  orderPresentationOrder,
+  orderPresentationLabels,
+  noOrderPrices,
+  type OrderPresentation,
   type Product,
   type ProductPresentation,
 } from '@/data/products';
@@ -15,6 +19,9 @@ import {
 
 export type CatalogPresentation =
   | ProductPresentation
+  | OrderPresentation
+  | 'testRunSample'
+  | 'waxPack'
   | WaxPresentation
   | typeof PROMOTION_PRESENTATION;
 
@@ -34,6 +41,9 @@ export type CatalogCartProduct = {
 
 export const catalogPresentationOrder: readonly CatalogPresentation[] = [
   ...productPresentationOrder,
+  ...orderPresentationOrder.filter((presentation) => presentation !== 'qp'),
+  'testRunSample',
+  'waxPack',
   ...waxPresentationOrder,
   PROMOTION_PRESENTATION,
 ];
@@ -44,18 +54,26 @@ export function isCatalogPresentation(
   return catalogPresentationOrder.includes(value as CatalogPresentation);
 }
 
-export function toCatalogCartProduct(product: Product): CatalogCartProduct {
+export const TEST_RUN_SAMPLE_CENTS = 1625;
+export const TEST_RUN_SAMPLES_PER_PACK = 4;
+
+export function toCatalogCartProduct(
+  product: Product,
+  testRunAvailable = false,
+): CatalogCartProduct {
   return {
     kind: 'flower',
     slug: product.slug,
     name: product.name,
     href: `/flower/${product.slug}`,
-    images: productPhotos(product),
+    images: productPhotos(product)[0] ? productPhotos(product) : product.images,
     available: product.available,
     hidden: product.hidden,
-    inventoryMode: 'numeric',
-    prices: product.prices,
-    stocks: product.stocks,
+    inventoryMode: 'availability',
+    prices: {
+      ...(product.orderPrices ?? noOrderPrices),
+      ...(testRunAvailable ? { testRunSample: TEST_RUN_SAMPLE_CENTS } : {}),
+    },
   };
 }
 
@@ -114,6 +132,11 @@ export function getCatalogPresentationLabel(
   presentation: CatalogPresentation,
   language: Language,
 ) {
+  if (presentation === 'piece' || presentation === 'hp')
+    return orderPresentationLabels[presentation];
+  if (presentation === 'waxPack')
+    return language === 'es' ? 'PACK · 5 PIEZAS' : 'PACK · 5 PIECES';
+  if (presentation === 'testRunSample') return 'TEST RUN · 3.5 g';
   if (presentation in productPresentationLabels)
     return productPresentationLabels[presentation as ProductPresentation];
   if (presentation === PROMOTION_PRESENTATION)

@@ -30,6 +30,7 @@ export async function loadCommerceCatalog(
       .map((product) => {
         const value = stored.get('product:' + product.slug);
         const saved = value ? productSettingsSchema.parse(value) : product;
+        saved.orderPrices ??= product.orderPrices;
         // Keep the new display name when an older saved catalog still says MAC 1.
         return product.slug === 'mac-1' &&
           saved.name.trim().toUpperCase() === 'MAC 1'

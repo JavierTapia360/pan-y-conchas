@@ -8,6 +8,37 @@ export const waxPresentationOrder = [
 
 export type WaxPresentation = (typeof waxPresentationOrder)[number];
 
+export const waxPackPrices = [
+  { minimum: 1, unitPriceCents: 10000 },
+  { minimum: 5, unitPriceCents: 8500 },
+  { minimum: 10, unitPriceCents: 7500 },
+] as const;
+
+export function getWaxPackPrice(quantity: number) {
+  return (
+    waxPackPrices.findLast(({ minimum }) => quantity >= minimum)
+      ?.unitPriceCents ?? waxPackPrices[0].unitPriceCents
+  );
+}
+
+export const sluggersImages = [
+  '/assets/wax/sluggers/super-switch.webp',
+  '/assets/wax/sluggers/super-switch-single.webp',
+  '/assets/wax/sluggers/super-switch-pack.webp',
+] as const;
+
+export const sluggersProduct = {
+  kind: 'wax' as const,
+  slug: 'sluggers-super-switch',
+  name: 'SLUGGERS SUPER SWITCH 3G',
+  href: '/wax',
+  images: sluggersImages,
+  available: true,
+  hidden: false,
+  inventoryMode: 'availability' as const,
+  prices: { waxPack: waxPackPrices[0].unitPriceCents },
+};
+
 export const waxProduct = {
   kind: 'wax' as const,
   slug: 'wax',

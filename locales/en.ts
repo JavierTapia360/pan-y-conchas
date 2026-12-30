@@ -65,9 +65,9 @@ export const en = {
     featuredBody: 'Six visual worlds. One unmistakable point of view.',
     filmKicker: 'In motion',
     filmTitle: 'The plant takes center stage.',
-    waxKicker: 'Wax / Coming soon',
-    waxTitle: 'Dark finish. Gold core.',
-    waxBody: 'A precise device study in black, red and gold.',
+    waxKicker: 'Wax',
+    waxTitle: 'Sluggers Super Switch',
+    waxBody: '3 g per unit, sold in packs of five.',
     brandLine: 'SAME PLANTS. HIGHER PEOPLE.',
     planeLine: 'LIFE IS BETTER ON THE PLANE',
     cloudLine: 'FLYING THROUGH THE CLOUDS, WE ALWAYS BRING IT WITH US',
@@ -151,7 +151,7 @@ export const en = {
       },
       {
         q: 'Can I place an order here?',
-        a: 'Online checkout and card payments are disabled on this website.',
+        a: 'Build your cart and open the order in Telegram. Cuates confirms availability, shipping and payment in chat.',
       },
       {
         q: 'Can I change the website language?',
@@ -338,8 +338,7 @@ export const en = {
     onlyAvailable: 'Only {stock} available.',
     adjusted: 'Inventory changed. Quantity adjusted to {stock} available.',
     pricePending: 'Price pending configuration',
-    boundary:
-      'Review the total in USD and continue to secure checkout with Stripe.',
+    boundary: 'Review the total in USD before opening your order in Telegram.',
     clearTitle: 'Clear your cart?',
     clearBody: 'All products saved on this device will be removed.',
     clearConfirm: 'Yes, clear it',

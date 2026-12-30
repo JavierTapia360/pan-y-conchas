@@ -98,6 +98,9 @@ export function buildTelegramOrderText({
 }
 
 export function buildTelegramOrderUrl(order: TelegramOrder) {
-  const text = buildTelegramOrderText(order);
+  return buildTelegramDraftUrl(buildTelegramOrderText(order));
+}
+
+export function buildTelegramDraftUrl(text: string) {
   return `${siteConfig.socials.telegram}?text=${encodeURIComponent(text)}`;
 }
