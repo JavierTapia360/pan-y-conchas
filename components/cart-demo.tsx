@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useLanguage } from '@/components/language-context';
 import { siteConfig } from '@/data/site';
@@ -17,9 +18,12 @@ const samples = [
 ] as const;
 
 const referenceVarieties = [
-  { name: 'Black Candy Crush', initials: 'BC' },
-  { name: 'Toad Venom', initials: 'TV' },
-  { name: 'Candy Gumbo', initials: 'CG' },
+  {
+    name: 'Black Candy Crush',
+    logo: '/assets/demo/varieties/black-candy-crush.webp',
+  },
+  { name: 'Toad Venom', logo: '/assets/demo/varieties/toad-venom.webp' },
+  { name: 'Candy Gumbo', logo: '/assets/demo/varieties/candy-gumbo.webp' },
 ] as const;
 
 export function CartDemo() {
@@ -226,20 +230,16 @@ export function CartDemo() {
         </h2>
         <p>
           {es
-            ? 'Fichas de ejemplo basadas en los nombres de la hoja. Sin imágenes, precios ni disponibilidad asignados.'
-            : 'Sample cards based on the names in the sheet. No images, prices or availability assigned.'}
+            ? 'Fichas de referencia de la demostración académica.'
+            : 'Reference cards for the academic demo.'}
         </p>
         <div className="order-demo-variety-grid">
-          {referenceVarieties.map((variety, index) => (
+          {referenceVarieties.map((variety) => (
             <article className="order-demo-variety" key={variety.name}>
-              <span className="order-demo-variety-art" aria-hidden="true">
-                {variety.initials}
-              </span>
-              <span className="order-demo-variety-index">
-                {String(index + 1).padStart(2, '0')}
-              </span>
+              <div className="order-demo-variety-art">
+                <Image src={variety.logo} alt="" fill />
+              </div>
               <h3>{variety.name}</h3>
-              <p>{es ? 'Ficha de demostración' : 'Demonstration card'}</p>
             </article>
           ))}
         </div>
