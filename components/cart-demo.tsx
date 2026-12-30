@@ -16,6 +16,12 @@ const samples = [
   { es: 'Rollo de guayaba · Muestra C', en: 'Guava roll · Sample C' },
 ] as const;
 
+const referenceVarieties = [
+  { name: 'Black Candy Crush', initials: 'BC' },
+  { name: 'Toad Venom', initials: 'TV' },
+  { name: 'Candy Gumbo', initials: 'CG' },
+] as const;
+
 export function CartDemo() {
   const { language } = useLanguage();
   const es = language === 'es';
@@ -206,6 +212,38 @@ export function CartDemo() {
           )}
         </section>
       )}
+
+      <section
+        className="order-demo-varieties"
+        aria-labelledby="demo-varieties-title"
+      >
+        <p className="section-kicker">
+          {reviewed ? '04' : '03'} /{' '}
+          {es ? 'VARIEDADES DE REFERENCIA' : 'REFERENCE VARIETIES'}
+        </p>
+        <h2 id="demo-varieties-title">
+          {es ? 'Nuevas variedades' : 'New varieties'}
+        </h2>
+        <p>
+          {es
+            ? 'Fichas de ejemplo basadas en los nombres de la hoja. Sin imágenes, precios ni disponibilidad asignados.'
+            : 'Sample cards based on the names in the sheet. No images, prices or availability assigned.'}
+        </p>
+        <div className="order-demo-variety-grid">
+          {referenceVarieties.map((variety, index) => (
+            <article className="order-demo-variety" key={variety.name}>
+              <span className="order-demo-variety-art" aria-hidden="true">
+                {variety.initials}
+              </span>
+              <span className="order-demo-variety-index">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <h3>{variety.name}</h3>
+              <p>{es ? 'Ficha de demostración' : 'Demonstration card'}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
