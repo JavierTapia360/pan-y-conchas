@@ -5,6 +5,7 @@ import {
   type CommerceCatalog,
 } from '../lib/catalog-settings';
 import { database } from './database';
+import { refreshLegacyProductMedia } from '../data/products';
 import type { PoolClient } from 'pg';
 import { stripeConfiguration, type StripeMode } from './stripe-config';
 export async function loadCommerceCatalog(
@@ -29,7 +30,9 @@ export async function loadCommerceCatalog(
     products: defaults.products
       .map((product) => {
         const value = stored.get('product:' + product.slug);
-        const saved = value ? productSettingsSchema.parse(value) : product;
+        const saved = value
+          ? refreshLegacyProductMedia(productSettingsSchema.parse(value))
+          : product;
         saved.orderPrices ??= product.orderPrices;
         // Keep the new display name when an older saved catalog still says MAC 1.
         return product.slug === 'mac-1' &&

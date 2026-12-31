@@ -10,6 +10,54 @@ export const assets = {
     cerealMilk: `${root}/flower/logos/cereal-milk-transparent.webp`,
     whiteGummies: `${root}/flower/logos/white-gummies-transparent.webp`,
   },
+  varietyRefresh: {
+    skittles: {
+      logo: `${root}/flower/refresh-2026-12/skittles/logo.webp`,
+      photos: [
+        `${root}/flower/refresh-2026-12/skittles/photo-01.webp`,
+        `${root}/flower/refresh-2026-12/skittles/photo-02.webp`,
+        `${root}/flower/refresh-2026-12/skittles/photo-03.webp`,
+        `${root}/flower/refresh-2026-12/skittles/photo-04.webp`,
+      ],
+      video: `${root}/flower/refresh-2026-12/skittles/video.mp4`,
+    },
+    'black-candy-crush': {
+      logo: `${root}/flower/refresh-2026-12/black-candy-crush/logo.webp`,
+      photos: [
+        `${root}/flower/refresh-2026-12/black-candy-crush/photo-01.webp`,
+        `${root}/flower/refresh-2026-12/black-candy-crush/photo-02.webp`,
+        `${root}/flower/refresh-2026-12/black-candy-crush/photo-03.webp`,
+        `${root}/flower/refresh-2026-12/black-candy-crush/photo-04.webp`,
+      ],
+      video: `${root}/flower/refresh-2026-12/black-candy-crush/video.mp4`,
+    },
+    'toad-venom': {
+      logo: `${root}/flower/refresh-2026-12/toad-venom/logo.webp`,
+      photos: [
+        `${root}/flower/refresh-2026-12/toad-venom/photo-01.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-02.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-03.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-04.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-05.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-06.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-07.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-08.webp`,
+        `${root}/flower/refresh-2026-12/toad-venom/photo-09.webp`,
+      ],
+      video: `${root}/flower/refresh-2026-12/toad-venom/video.mp4`,
+    },
+    'candy-gumbo': {
+      logo: `${root}/flower/refresh-2026-12/candy-gumbo/logo.webp`,
+      photos: [
+        `${root}/flower/refresh-2026-12/candy-gumbo/photo-01.webp`,
+        `${root}/flower/refresh-2026-12/candy-gumbo/photo-02.webp`,
+        `${root}/flower/refresh-2026-12/candy-gumbo/photo-03.webp`,
+        `${root}/flower/refresh-2026-12/candy-gumbo/photo-04.webp`,
+        `${root}/flower/refresh-2026-12/candy-gumbo/photo-05.webp`,
+      ],
+      video: `${root}/flower/refresh-2026-12/candy-gumbo/video.mp4`,
+    },
+  },
   extras: {
     desktopHero: `${root}/brand/holiday/hero-christmas-desktop.png`,
     mobileHero: `${root}/brand/holiday/hero-christmas-mobile.png`,

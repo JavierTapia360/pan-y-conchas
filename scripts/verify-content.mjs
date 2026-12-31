@@ -43,7 +43,6 @@ const forbiddenNames = ['J' + 'OLLY DONUT', 'JELLY DONUT' + 'Z', 'SKITTLES'];
 const oldNames = forbiddenNames.filter((name) =>
   products.toUpperCase().includes(`NAME: '${name}'`),
 );
-const videoCount = [...products.matchAll(/video: assets\./g)].length;
 const sourceRoots = ['app', 'components', 'data', 'features', 'hooks', 'lib'];
 const sourceFiles = sourceRoots.flatMap((root) =>
   fs.existsSync(root)
@@ -86,7 +85,6 @@ if (
   missing.length ||
   absentNames.length ||
   oldNames.length ||
-  videoCount !== 7 ||
   apiRouteExists ||
   architectureLeaks.length ||
   duplicatedPrices.length
@@ -99,7 +97,6 @@ if (
         missing,
         absentNames,
         oldNames,
-        videoCount,
         apiRouteExists,
         architectureLeaks,
         duplicatedPrices,
@@ -111,5 +108,5 @@ if (
   process.exit(1);
 }
 console.log(
-  `Verified ${slugs.length} product slugs, definitive names, 7 videos, locale namespaces and client/server credential boundary.`,
+  `Verified ${slugs.length} product slugs, definitive names, locale namespaces and client/server credential boundary.`,
 );

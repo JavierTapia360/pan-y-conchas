@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { detectLanguageFrom } from '@/lib/language';
 import { statusToAvailability } from '@/lib/availability';
 import { assertMerchProduct } from '@/lib/commerce-guard';
-import { hasAvailablePresentation, products } from '@/data/products';
+import {
+  hasAvailablePresentation,
+  products,
+  refreshLegacyProductMedia,
+} from '@/data/products';
+import { productPhotos } from '@/lib/product-photos';
 import { assets } from '@/data/assets';
 import {
   getCatalogPresentationLabel,
@@ -184,14 +189,10 @@ describe('core rules', () => {
       prices: { qp: 32250, oz: 11999, halfOz: 6499 },
     });
     expect(bySlug.get('bubble-gum')?.name).toBe('BUBBLEGUM GELATO');
-    const newVarieties = ['black-candy-crush', 'toad-venom', 'candy-gumbo'];
-    const existing = products.filter(
-      ({ slug }) => !newVarieties.includes(slug),
-    );
-    const videos = existing.map((product) => product.video);
+    const videos = products.map((product) => product.video);
     expect(videos.every(Boolean)).toBe(true);
-    expect(new Set(videos).size).toBe(7);
-    expect(existing.every((product) => Boolean(product.videoPoster))).toBe(
+    expect(new Set(videos).size).toBe(10);
+    expect(products.every((product) => Boolean(product.videoPoster))).toBe(
       true,
     );
     expect('video' in assets.wax).toBe(false);
@@ -252,13 +253,9 @@ describe('core rules', () => {
       '/assets/flower/mac-1/mac1_secundaria_03.jpg',
     ]);
     expect(bySlug.get('jelly-donut')?.images).toHaveLength(5);
-    expect(bySlug.get('skittles')?.images).toHaveLength(4);
     expect(bySlug.get('frosted-fuel')?.images).toHaveLength(5);
     expect(bySlug.get('jelly-donut')?.images[0]).toBe(
       '/assets/flower/identity/jelly-donut-cover.png',
-    );
-    expect(bySlug.get('skittles')?.images[0]).toBe(
-      '/assets/flower/identity/zkittlez-cover.png',
     );
     expect(bySlug.get('frosted-fuel')?.images[0]).toBe(
       '/assets/flower/identity/frosted-fuel-cover.png',
@@ -273,10 +270,45 @@ describe('core rules', () => {
     expect(bySlug.get('bubble-gum')?.images).toHaveLength(5);
     expect(bySlug.get('cereal-milk')?.images).toHaveLength(5);
     expect(bySlug.get('white-gummies')?.images).toHaveLength(6);
-    expect(galleryImages).toHaveLength(37);
+    for (const [slug, media] of Object.entries(assets.varietyRefresh)) {
+      const product = bySlug.get(slug)!;
+      expect(product.images[0]).toBe(media.logo);
+      expect(productPhotos(product)).toEqual(media.photos);
+      expect(product.cardImage).toBe(media.photos[0]);
+    }
     expect(new Set(galleryImages).size).toBe(galleryImages.length);
     expect(assets.mac1.video).toBe('/assets/Mac 1/Official MAC 1 HD.mp4');
     expect(assets.mac1.cover).toBe('/assets/flower/identity/mac-1-cover.png');
+  });
+  it('updates the retired Zkittlez gallery while preserving live inventory and custom media', () => {
+    const current = products.find((product) => product.slug === 'skittles')!;
+    const retired = {
+      ...current,
+      available: false,
+      stocks: { halfOz: 0, oz: 0, qp: 0 },
+      images: [assets.skittles.cover, ...assets.skittles.images.slice(1)],
+      cardImage: assets.skittles.cover,
+      video: assets.skittles.video,
+      videoPoster: assets.skittles.cover,
+    };
+    expect(refreshLegacyProductMedia(retired)).toMatchObject({
+      available: false,
+      stocks: retired.stocks,
+      orderPrices: current.orderPrices,
+      images: current.images,
+      cardImage: current.cardImage,
+      video: current.video,
+      videoPoster: current.videoPoster,
+    });
+    const custom = {
+      ...retired,
+      images: ['/assets/custom/photo.webp'],
+      video: '/assets/custom/video.mp4',
+    };
+    expect(refreshLegacyProductMedia(custom)).toMatchObject({
+      images: custom.images,
+      video: custom.video,
+    });
   });
   it('keeps WAX coming soon with the definitive pack prices preserved', () => {
     expect(waxProduct).toMatchObject({

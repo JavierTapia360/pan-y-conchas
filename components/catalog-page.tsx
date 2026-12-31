@@ -14,17 +14,19 @@ export function CatalogPage() {
     <>
       <SiteHeader />
       <main>
-        <header className="page-hero">
+        <header className="page-hero catalog-hero">
           <p className="section-kicker">{copy.flower.kicker}</p>
           <h1>{copy.flower.title}</h1>
-          <p>{copy.flower.intro}</p>
-          <Link
-            className="button button-dark"
-            href="/flower/test-run"
-            prefetch={false}
-          >
-            {language === 'es' ? 'Armar Test Run' : 'Build a Test Run'}
-          </Link>
+          <div className="catalog-hero-intro">
+            <p>{copy.flower.intro}</p>
+            <Link
+              className="button button-dark"
+              href="/flower/test-run"
+              prefetch={false}
+            >
+              {language === 'es' ? 'Armar Test Run' : 'Build a Test Run'}
+            </Link>
+          </div>
         </header>
         <section className="catalog-grid">
           {visible.map((product) => (

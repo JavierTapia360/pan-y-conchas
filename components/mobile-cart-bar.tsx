@@ -11,8 +11,8 @@ export function MobileCartBar({ product }: { product: Product }) {
   const { count, setOpen } = useCatalogCart();
   const { copy } = useLanguage();
   if (
-    Object.values(product.prices).every((price) => price == null) &&
-    product.available
+    !product.available ||
+    !Object.values(product.orderPrices ?? {}).some((price) => price != null)
   )
     return null;
   return (
@@ -28,7 +28,7 @@ export function MobileCartBar({ product }: { product: Product }) {
         </span>
         <b>{count}</b>
       </button>
-      <div>
+      <div className="mobile-catalog-product">
         <small>{copy.nav.flower}</small>
         <strong>{product.name}</strong>
       </div>

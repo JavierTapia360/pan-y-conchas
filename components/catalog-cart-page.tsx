@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ProductPhoto } from '@/components/product-photo';
 import Link from '@/components/static-link';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
@@ -93,12 +94,21 @@ export function CatalogCartPage() {
                         prefetch={false}
                       >
                         <span className="catalog-summary-image">
-                          <Image
-                            src={product.images[0]}
-                            alt=""
-                            fill
-                            sizes="72px"
-                          />
+                          {product.kind === 'flower' ? (
+                            <ProductPhoto
+                              slug={product.slug}
+                              src={product.images[0]}
+                              alt=""
+                              sizes="76px"
+                            />
+                          ) : (
+                            <Image
+                              src={product.images[0]}
+                              alt=""
+                              fill
+                              sizes="76px"
+                            />
+                          )}
                         </span>
                         <strong>{product.name}</strong>
                       </Link>
@@ -107,35 +117,37 @@ export function CatalogCartPage() {
                         data-label={copy.cart.quantity}
                         className="manual-cart-line-quantity"
                       >
-                        <select
-                          value={quantity}
-                          aria-label={`${copy.cart.quantity}: ${product.name} · ${label}`}
-                          onChange={(event) =>
-                            cart.setQuantity(
-                              product.slug,
-                              presentation,
-                              Number(event.target.value),
-                            )
-                          }
-                        >
-                          {Array.from(
-                            { length: MAX_ORDER_LINE_QUANTITY },
-                            (_, index) => index + 1,
-                          ).map((count) => (
-                            <option key={count} value={count}>
-                              {count}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            cart.remove(product.slug, presentation)
-                          }
-                          aria-label={`${copy.cart.remove} ${product.name} · ${label}`}
-                        >
-                          {copy.cart.remove}
-                        </button>
+                        <span className="manual-cart-line-actions">
+                          <select
+                            value={quantity}
+                            aria-label={`${copy.cart.quantity}: ${product.name} · ${label}`}
+                            onChange={(event) =>
+                              cart.setQuantity(
+                                product.slug,
+                                presentation,
+                                Number(event.target.value),
+                              )
+                            }
+                          >
+                            {Array.from(
+                              { length: MAX_ORDER_LINE_QUANTITY },
+                              (_, index) => index + 1,
+                            ).map((count) => (
+                              <option key={count} value={count}>
+                                {count}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              cart.remove(product.slug, presentation)
+                            }
+                            aria-label={`${copy.cart.remove} ${product.name} · ${label}`}
+                          >
+                            {copy.cart.remove}
+                          </button>
+                        </span>
                       </span>
                       <span data-label={copy.cart.price}>
                         {money(unitPriceCents)}

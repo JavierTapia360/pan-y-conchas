@@ -5,6 +5,7 @@ import type { Product } from '@/data/products';
 // a standalone product photograph. This also handles older saved catalogs.
 const logoImages = new Set<string>([
   ...Object.values(assets.logos),
+  ...Object.values(assets.varietyRefresh).map(({ logo }) => logo),
   assets.skittles.cover,
   assets.skittles.images[0],
   assets.jellyDonut.cover,

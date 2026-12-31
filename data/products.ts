@@ -56,6 +56,51 @@ const initialStocks = (stock: number): ProductStocks => ({
   qp: stock,
 });
 
+type RefreshedVariety = keyof typeof assets.varietyRefresh;
+
+function refreshedMedia(slug: RefreshedVariety) {
+  const { logo, photos, video } = assets.varietyRefresh[slug];
+  return {
+    images: [logo, ...photos],
+    cardImage: photos[0],
+    video,
+    videoPoster: photos[0],
+  };
+}
+
+export function refreshLegacyProductMedia(product: Product): Product {
+  if (!Object.hasOwn(assets.varietyRefresh, product.slug)) return product;
+  const slug = product.slug as RefreshedVariety;
+  const media = refreshedMedia(slug);
+  const priorImages =
+    slug === 'skittles'
+      ? new Set([assets.skittles.cover, ...assets.skittles.images] as string[])
+      : new Set([`/assets/demo/varieties/${slug}.webp`]);
+  const priorVideo =
+    slug === 'skittles' && product.video === assets.skittles.video;
+  const galleryChanged =
+    product.images.length === 0 ||
+    product.images.every((image) => priorImages.has(image));
+
+  return {
+    ...product,
+    images: galleryChanged ? media.images : product.images,
+    cardImage:
+      !product.cardImage || priorImages.has(product.cardImage)
+        ? media.cardImage
+        : product.cardImage,
+    mobileImage:
+      product.mobileImage && priorImages.has(product.mobileImage)
+        ? undefined
+        : product.mobileImage,
+    video: !product.video || priorVideo ? media.video : product.video,
+    videoPoster:
+      !product.videoPoster || priorImages.has(product.videoPoster)
+        ? media.videoPoster
+        : product.videoPoster,
+  };
+}
+
 // Single source of truth for the static storefront. Prices are stored in cents.
 export const products: Product[] = [
   {
@@ -67,10 +112,7 @@ export const products: Product[] = [
     updatedAt: null,
     prices: { halfOz: 6499, oz: 11999, qp: 32250 },
     accent: 'candy',
-    images: [assets.skittles.cover, ...assets.skittles.images.slice(1)],
-    cardImage: assets.skittles.cover,
-    video: assets.skittles.video,
-    videoPoster: assets.skittles.cover,
+    ...refreshedMedia('skittles'),
     campaignImage: assets.skittles.campaignImage,
     description: {
       en: 'ZKITTLEZ brings together a colorful visual identity and a gallery showing the product from several angles.',
@@ -219,7 +261,7 @@ export const products: Product[] = [
 ];
 
 function variant(
-  slug: string,
+  slug: Exclude<RefreshedVariety, 'skittles'>,
   name: string,
   orderPrices: OrderPrices,
   accent: Product['accent'],
@@ -234,7 +276,7 @@ function variant(
     prices: { halfOz: null, oz: null, qp: null },
     orderPrices,
     accent,
-    images: [`/assets/demo/varieties/${slug}.webp`],
+    ...refreshedMedia(slug),
     description: {
       es: 'Disponible en P, HP y QP. Confirma existencias al enviar tu solicitud.',
       en: 'Available in P, HP and QP. Confirm stock when you send your request.',

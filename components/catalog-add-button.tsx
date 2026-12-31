@@ -70,8 +70,7 @@ export function CatalogAddButton({
               {pricedPresentations.map((option) => (
                 <option value={option} key={option}>
                   {orderPresentationLabels[option]} ·{' '}
-                  {currency.format((product.orderPrices?.[option] || 0) / 100)}{' '}
-                  · {status}
+                  {currency.format((product.orderPrices?.[option] || 0) / 100)}
                 </option>
               ))}
             </select>

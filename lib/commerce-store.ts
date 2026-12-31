@@ -1,4 +1,5 @@
 'use client';
+import { refreshLegacyProductMedia } from '@/data/products';
 import {
   defaultCommerceCatalog,
   type CommerceCatalog,
@@ -19,9 +20,12 @@ export async function fetchCommerceCatalog() {
       if (!Array.isArray(result.products) || !Array.isArray(result.promotions))
         throw new Error('catalog_unavailable');
       if (startedAt !== revision && cache) return cache;
-      cache = result;
+      cache = {
+        ...result,
+        products: result.products.map(refreshLegacyProductMedia),
+      };
       window.dispatchEvent(new Event(COMMERCE_UPDATED));
-      return result;
+      return cache;
     })
     .finally(() => {
       pending = null;
