@@ -37,3 +37,11 @@ Para desarrollar, `npm run dev` y `npm run dev:functions` se ejecutan en termina
 Esta actualización queda local: no implica commit, push ni despliegue. Los cobros permanecen en pruebas.
 
 Test Run contiene cuatro porciones de 3.5 g (White Gummies, Bubblegum Gelato, Zkittlez y Cereal Milk): 14 g por $65 USD, con envío gratis. Usa las cuatro fotos existentes. Su detalle y el historial de órdenes conservan la presentación `sample3_5g`. Su disponibilidad se controla como paquete independiente. Las promociones que todavía usan inventario de componentes comprueban sus existencias antes del pago hasta que el administrador elija Disponible o SOLD OUT. No se descuenta inventario automáticamente. Los costos y ganancias de la tabla son internos y no se publican.
+
+## Código de acceso a la tienda
+
+Aplica `supabase/migrations/202612310001_storefront_access.sql` con el rol de migración antes de publicar la protección. Para un entorno nuevo, el script de aprovisionamiento del admin ya incluye esta migración.
+
+Abre el panel con su contraseña y entra en **Código de acceso**. Desde ahí puedes escribir de 4 a 32 dígitos o generar el código. Los visitantes con una sesión previa vuelven a la pantalla de acceso al cambiarlo. Si la tienda aún no tiene un código, el catálogo queda cerrado hasta activarlo.
+
+Para publicar la tabla mayorista nueva, aplica también `supabase/migrations/202612310002_wholesale_prices.sql`. Actualiza solo los precios de pedido de las siete fichas de la tabla y deja las existencias y el contenido de cada ficha tal como están.

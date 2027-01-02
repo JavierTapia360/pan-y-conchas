@@ -1231,6 +1231,32 @@
   font-size: 14px;
   line-height: 1.8;
 }
+.admin-storefront-access form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin-block: 20px;
+}
+.admin-storefront-access .admin-storefront-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.admin-storefront-access [role='alert'] {
+  color: var(--admin-danger);
+  font-weight: 650;
+}
+.admin-storefront-access .admin-storefront-result {
+  display: block;
+  padding: 12px;
+  background: var(--admin-tint);
+  overflow-wrap: anywhere;
+}
+.admin-storefront-result strong {
+  margin-inline-start: 8px;
+  font-variant-numeric: tabular-nums;
+}
 .admin-workspace .admin-metric-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

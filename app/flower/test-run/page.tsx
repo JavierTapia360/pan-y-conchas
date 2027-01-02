@@ -3,7 +3,7 @@ import { TestRunPage } from '@/components/test-run-page';
 
 export const metadata: Metadata = {
   title: 'Test Run',
-  description: 'Choose four samples from the available varieties.',
+  description: 'Choose at least five samples from the available varieties.',
   alternates: { canonical: '/flower/test-run' },
 };
 

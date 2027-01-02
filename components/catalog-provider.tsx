@@ -1,12 +1,6 @@
 'use client';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CatalogContext } from '@/components/catalog-context';
 import type { Product } from '@/data/products';
 import { getDefaultCatalog } from '@/lib/local-catalog';
 import {
@@ -15,13 +9,6 @@ import {
   fetchCommerceCatalog,
   saveCommerceSetting,
 } from '@/lib/commerce-store';
-type CatalogContextValue = {
-  products: Product[];
-  catalogSettled: boolean;
-  saveProduct: (product: Product, version?: number) => Promise<void>;
-  resetCatalog: () => void;
-};
-const CatalogContext = createContext<CatalogContextValue | null>(null);
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(getDefaultCatalog);
   const [catalogSettled, setCatalogSettled] = useState(false);
@@ -46,11 +33,11 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       clearInterval(interval);
     };
   }, [refresh]);
-  const value = useMemo<CatalogContextValue>(
+  const value = useMemo(
     () => ({
       products,
       catalogSettled,
-      async saveProduct(product, version) {
+      async saveProduct(product: Product, version?: number) {
         await saveCommerceSetting('product', product, version);
         setProducts(currentCommerceCatalog().products);
       },
@@ -61,9 +48,4 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   return (
     <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>
   );
-}
-export function useCatalogStore() {
-  const context = useContext(CatalogContext);
-  if (!context) throw new Error('CatalogProvider required');
-  return context;
 }

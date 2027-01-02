@@ -15,11 +15,11 @@ import {
   isCatalogPresentation,
   isCatalogPresentationAvailable,
   toCatalogCartProduct,
-  TEST_RUN_SAMPLES_PER_PACK,
+  TEST_RUN_MINIMUM_SAMPLES,
   type CatalogCartProduct,
   type CatalogPresentation,
 } from '@/data/catalog-cart';
-import { useCatalogStore } from '@/components/catalog-provider';
+import { useCatalogStore } from '@/components/catalog-context';
 import { sluggersProduct } from '@/data/wax';
 import { track } from '@/lib/analytics';
 import { usePromotionStore } from '@/components/promotion-provider';
@@ -293,7 +293,7 @@ export function CatalogCartProvider({
 
   const addSamples = useCallback(
     (slugs: readonly string[]) => {
-      if (slugs.length !== TEST_RUN_SAMPLES_PER_PACK) return false;
+      if (slugs.length < TEST_RUN_MINIMUM_SAMPLES) return false;
       const presentation = 'testRunSample' as const;
       const additions = new Map<string, number>();
       for (const slug of slugs) {

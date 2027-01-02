@@ -38,7 +38,6 @@ export const orderPresentationLabels: Record<OrderPresentation, string> = {
 };
 export const noOrderPrices: OrderPrices = { piece: null, hp: null, qp: null };
 
-const prices850: OrderPrices = { piece: 106250, hp: 53125, qp: 26562 };
 const prices900: OrderPrices = { piece: 112500, hp: 56250, qp: 28125 };
 
 export const productPresentationLabels: Record<ProductPresentation, string> = {
@@ -106,7 +105,7 @@ export const products: Product[] = [
   {
     slug: 'skittles',
     name: 'ZKITTLEZ',
-    orderPrices: prices850,
+    orderPrices: prices900,
     stocks: initialStocks(8),
     available: true,
     updatedAt: null,
@@ -126,7 +125,7 @@ export const products: Product[] = [
   {
     slug: 'jelly-donut',
     name: 'JELLY DONUT',
-    orderPrices: prices850,
+    orderPrices: prices900,
     stocks: initialStocks(0),
     available: false,
     updatedAt: '2026-12-15T00:00:00.000Z',
@@ -255,7 +254,7 @@ export const products: Product[] = [
     hidden: false,
     sortOrder: 6,
   },
-  variant('black-candy-crush', 'Black Candy Crush', prices850, 'pink', 7),
+  variant('black-candy-crush', 'Black Candy Crush', prices900, 'pink', 7),
   variant('toad-venom', 'TOAD VENOM', prices900, 'green', 8),
   variant('candy-gumbo', 'CANDY GUMBO', prices900, 'candy', 9),
 ];

@@ -2200,6 +2200,34 @@ body {
   color: var(--muted);
   line-height: 1.65;
 }
+.catalog-test-run {
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 0 clamp(20px, 4vw, 64px) clamp(24px, 4vw, 48px);
+}
+.catalog-test-run-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-inline-start: 5px solid var(--red);
+  background: var(--surface-soft);
+}
+.catalog-test-run-card h2 {
+  margin: 0 0 8px;
+  font-size: clamp(2rem, 3.8vw, 3.5rem);
+}
+.catalog-test-run-card p {
+  max-width: 53ch;
+  margin: 0;
+  color: var(--muted);
+}
+.catalog-test-run-card .button {
+  max-width: 100%;
+}
 .catalog-grid .product-image {
   container-type: inline-size;
 }
@@ -7201,6 +7229,18 @@ html.gf-scroll-locked body {
   display: grid;
   gap: 6px;
   min-width: 0;
+}
+.test-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.test-run-actions .manual-order-back {
+  min-height: 44px;
+}
+.test-run-form output {
+  font-weight: 700;
 }
 .test-run-form .button {
   justify-self: start;

@@ -15,6 +15,12 @@ export async function fetchCommerceCatalog() {
     cache: 'no-store',
   })
     .then(async (response) => {
+      if (
+        response.status === 401 &&
+        response.headers.get('X-Cuates-Access-Required') === '1'
+      ) {
+        window.location.reload();
+      }
       if (!response.ok) throw new Error('catalog_unavailable');
       const result = (await response.json()) as CommerceCatalog;
       if (!Array.isArray(result.products) || !Array.isArray(result.promotions))

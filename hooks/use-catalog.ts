@@ -1,7 +1,7 @@
 'use client';
 
 import type { Product } from '@/data/products';
-import { useCatalogStore } from '@/components/catalog-provider';
+import { useCatalogStore } from '@/components/catalog-context';
 
 export type CatalogProduct = Product;
 

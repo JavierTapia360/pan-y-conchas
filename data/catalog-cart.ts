@@ -54,8 +54,8 @@ export function isCatalogPresentation(
   return catalogPresentationOrder.includes(value as CatalogPresentation);
 }
 
-export const TEST_RUN_SAMPLE_CENTS = 1625;
-export const TEST_RUN_SAMPLES_PER_PACK = 4;
+export const TEST_RUN_SAMPLE_CENTS = 1700;
+export const TEST_RUN_MINIMUM_SAMPLES = 5;
 
 export function toCatalogCartProduct(
   product: Product,

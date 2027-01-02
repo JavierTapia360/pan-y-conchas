@@ -197,8 +197,8 @@ export function CatalogCartPage() {
                 </dl>
                 <p>
                   {es
-                    ? 'Desde 5 P: 15 % de descuento. Desde 10 P: 12 %. Puedes repetir o combinar variedades.'
-                    : 'From 5 P: 15% off. From 10 P: 12%. Repeat or mix varieties.'}
+                    ? 'El descuento por volumen se aplica desde 5 P y aumenta desde 10 P. Puedes repetir o combinar variedades.'
+                    : 'Volume pricing starts at 5 P, with a larger discount at 10 P. Repeat or mix varieties.'}
                 </p>
                 {cart.remainingMinimumCents > 0 && (
                   <output className="manual-order-status">

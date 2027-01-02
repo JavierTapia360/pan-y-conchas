@@ -61,6 +61,12 @@ try {
     await client.query(
       `create policy storefront_read on cuates_commerce.${table} for select to cuates_orders_runtime using(true)`,
     );
+  await client.query(
+    await readFile(
+      'supabase/migrations/202612310001_storefront_access.sql',
+      'utf8',
+    ),
+  );
   const salt = randomBytes(16).toString('hex');
   const hash = await promisify(scryptCallback)(password, salt, 64, {
     N: 32768,

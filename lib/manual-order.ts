@@ -1,5 +1,5 @@
 import {
-  TEST_RUN_SAMPLES_PER_PACK,
+  TEST_RUN_MINIMUM_SAMPLES,
   getCatalogPresentationLabel,
   type CatalogPresentation,
 } from '@/data/catalog-cart';
@@ -9,6 +9,12 @@ import type { Language } from '@/lib/language';
 export const ORDER_MINIMUM_CENTS = 20000;
 export const ORDER_SHIPPING_CENTS = 3000;
 export const MAX_ORDER_LINE_QUANTITY = 99;
+// With the catalog price of $1,125 per piece, the ODS specifies $1,035
+// per piece for 5–9 and $981 per piece for 10 or more.
+export const PIECE_DISCOUNT_TIERS = [
+  { minimum: 5, discountPerThousand: 80 },
+  { minimum: 10, discountPerThousand: 128 },
+] as const;
 
 export function calculateManualOrder(
   lines: readonly {
@@ -37,15 +43,18 @@ export function calculateManualOrder(
     }
   }
 
-  const discountPercent = pieceCount >= 10 ? 12 : pieceCount >= 5 ? 15 : 0;
+  const tier = PIECE_DISCOUNT_TIERS.findLast(
+    ({ minimum }) => pieceCount >= minimum,
+  );
+  const discountPerThousand = tier?.discountPerThousand ?? 0;
   const discountCents = Math.round(
-    (pieceSubtotalCents * discountPercent) / 100,
+    (pieceSubtotalCents * discountPerThousand) / 1000,
   );
   const afterDiscountCents = subtotalCents - discountCents - waxSavingsCents;
   const shippingCents = lines.length ? ORDER_SHIPPING_CENTS : 0;
   return {
     subtotalCents,
-    discountPercent,
+    discountPercent: discountPerThousand / 10,
     discountCents,
     waxSavingsCents,
     shippingCents,
@@ -55,8 +64,7 @@ export function calculateManualOrder(
       ORDER_MINIMUM_CENTS - afterDiscountCents,
     ),
     remainingSamples:
-      (TEST_RUN_SAMPLES_PER_PACK - (sampleCount % TEST_RUN_SAMPLES_PER_PACK)) %
-      TEST_RUN_SAMPLES_PER_PACK,
+      sampleCount > 0 ? Math.max(0, TEST_RUN_MINIMUM_SAMPLES - sampleCount) : 0,
   };
 }
 

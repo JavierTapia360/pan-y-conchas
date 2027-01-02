@@ -9,19 +9,16 @@ import { useLanguage } from '@/components/language-context';
 import {
   isCatalogPresentationAvailable,
   TEST_RUN_SAMPLE_CENTS,
-  TEST_RUN_SAMPLES_PER_PACK,
+  TEST_RUN_MINIMUM_SAMPLES,
 } from '@/data/catalog-cart';
 
-const sampleSlots = Array.from(
-  { length: TEST_RUN_SAMPLES_PER_PACK },
-  (_, i) => i + 1,
-);
+const initialSelection = () => Array<string>(TEST_RUN_MINIMUM_SAMPLES).fill('');
 
 export function TestRunPage() {
   const { products, addSamples } = useCatalogCart();
   const { copy, language } = useLanguage();
   const es = language === 'es';
-  const [selected, setSelected] = useState(sampleSlots.map(() => ''));
+  const [selected, setSelected] = useState(initialSelection);
   const [failed, setFailed] = useState(false);
   const varieties = products.filter(
     (p) =>
@@ -32,8 +29,9 @@ export function TestRunPage() {
     style: 'currency',
     currency: 'USD',
   });
+  const unitPrice = currency.format(TEST_RUN_SAMPLE_CENTS / 100);
   const total = currency.format(
-    (TEST_RUN_SAMPLE_CENTS * TEST_RUN_SAMPLES_PER_PACK) / 100,
+    (TEST_RUN_SAMPLE_CENTS * selected.length) / 100,
   );
   const complete = selected.every((slug) =>
     varieties.some((item) => item.slug === slug),
@@ -52,8 +50,8 @@ export function TestRunPage() {
           </div>
           <p>
             {es
-              ? `Arma un paquete con cuatro muestras de 3.5 g por ${total} USD. Puedes repetir una variedad o mezclar las disponibles.`
-              : `Build a pack of four 3.5 g samples for ${total} USD. Repeat a variety or mix the available options.`}
+              ? `Cada muestra de 3.5 g cuesta ${unitPrice} USD. Elige al menos cinco. Puedes repetir una variedad o mezclar las disponibles.`
+              : `Each 3.5 g sample costs ${unitPrice} USD. Choose at least five. Repeat a variety or mix the available options.`}
           </p>
         </header>
         <section
@@ -61,29 +59,27 @@ export function TestRunPage() {
           aria-labelledby="test-run-choices"
         >
           <h2 id="test-run-choices">
-            {es ? 'Elige cuatro muestras' : 'Choose four samples'}
+            {es ? 'Elige tus muestras' : 'Choose your samples'}
           </h2>
           {varieties.length ? (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 if (addSamples(selected)) {
-                  setSelected(sampleSlots.map(() => ''));
+                  setSelected(initialSelection());
                   setFailed(false);
                 } else {
                   setFailed(true);
                 }
               }}
             >
-              {sampleSlots.map((slot, index) => (
-                <label key={slot}>
-                  {es ? 'Muestra' : 'Sample'} {slot}
+              {selected.map((slug, index) => (
+                <label key={index}>
+                  {es ? 'Muestra' : 'Sample'} {index + 1}
                   <select
                     required
                     value={
-                      varieties.some((item) => item.slug === selected[index])
-                        ? selected[index]
-                        : ''
+                      varieties.some((item) => item.slug === slug) ? slug : ''
                     }
                     onChange={(event) => {
                       const slug = event.target.value;
@@ -106,6 +102,29 @@ export function TestRunPage() {
                   </select>
                 </label>
               ))}
+              <div className="test-run-actions">
+                <button
+                  type="button"
+                  className="button button-dark"
+                  onClick={() => setSelected((previous) => [...previous, ''])}
+                >
+                  {es ? 'Añadir otra muestra' : 'Add another sample'}
+                </button>
+                {selected.length > TEST_RUN_MINIMUM_SAMPLES && (
+                  <button
+                    type="button"
+                    className="manual-order-back"
+                    onClick={() =>
+                      setSelected((previous) => previous.slice(0, -1))
+                    }
+                  >
+                    {es ? 'Quitar la última muestra' : 'Remove last sample'}
+                  </button>
+                )}
+              </div>
+              <output>
+                {es ? 'Total de muestras' : 'Sample total'} · {total} USD
+              </output>
               <button
                 className="button button-red"
                 type="submit"

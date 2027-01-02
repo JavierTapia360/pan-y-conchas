@@ -2,12 +2,9 @@ import type { Metadata } from 'next';
 import { Anton, Inter } from 'next/font/google';
 import { LanguageProvider } from '@/components/language-provider';
 import { AgeGate } from '@/components/age-gate';
-import { CartProvider } from '@/components/cart-provider';
-import { CatalogCartProvider } from '@/components/catalog-cart-provider';
+import { CommerceProviders } from '@/components/commerce-providers';
 import { CatalogCartToast } from '@/components/catalog-cart-toast';
 import { AnalyticsProvider } from '@/components/analytics-provider';
-import { CatalogProvider } from '@/components/catalog-provider';
-import { PromotionProvider } from '@/components/promotion-provider';
 import './globals.css';
 import './marketplace.css';
 import './holiday.css';
@@ -50,21 +47,15 @@ export default function RootLayout({
           <style>{`html body{opacity:1!important}`}</style>
         </noscript>
         <LanguageProvider>
-          <CatalogProvider>
-            <PromotionProvider>
-              <CartProvider>
-                <CatalogCartProvider>
-                  <a className="skip-link" href="#page-content">
-                    Skip to content
-                  </a>
-                  <AgeGate />
-                  <AnalyticsProvider />
-                  <div id="page-content">{children}</div>
-                  <CatalogCartToast />
-                </CatalogCartProvider>
-              </CartProvider>
-            </PromotionProvider>
-          </CatalogProvider>
+          <CommerceProviders>
+            <a className="skip-link" href="#page-content">
+              Skip to content
+            </a>
+            <AgeGate />
+            <AnalyticsProvider />
+            <div id="page-content">{children}</div>
+            <CatalogCartToast />
+          </CommerceProviders>
         </LanguageProvider>
       </body>
     </html>

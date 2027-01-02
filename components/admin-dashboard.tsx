@@ -21,13 +21,14 @@ import {
 } from 'lucide-react';
 import { AdminProductEditor } from '@/components/admin-product-editor';
 import { AdminAccess } from '@/components/admin-access';
+import { AdminStorefrontAccess } from '@/components/admin-storefront-access';
 import { AdminOrdersPanel } from '@/components/admin-orders-panel';
 import { assets } from '@/data/assets';
 import {
   fetchCommerceCatalog,
   currentCommerceCatalog,
 } from '@/lib/commerce-store';
-import { useCatalogStore } from '@/components/catalog-provider';
+import { useCatalogStore } from '@/components/catalog-context';
 import {
   orderPresentationOrder,
   orderPresentationLabels,
@@ -49,7 +50,14 @@ import {
   type LocalMessage,
 } from '@/lib/local-admin-store';
 
-type Tab = 'orders' | 'products' | 'promotion' | 'wax' | 'messages' | 'metrics';
+type Tab =
+  | 'orders'
+  | 'products'
+  | 'promotion'
+  | 'access'
+  | 'wax'
+  | 'messages'
+  | 'metrics';
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 const tabs = [
   {
@@ -70,6 +78,12 @@ const tabs = [
     label: 'Promociones',
     description: 'Edita los paquetes y revisa cómo se publican en la tienda.',
     icon: Tags,
+  },
+  {
+    id: 'access',
+    label: 'Código de acceso',
+    description: 'Controla quién puede abrir la tienda.',
+    icon: ShieldCheck,
   },
   {
     id: 'wax',
@@ -132,6 +146,7 @@ function ProtectedAdminDashboard() {
   const { promotions, savePromotion } = usePromotionStore();
   const [tab, setTab] = useState<Tab>('orders');
   const [query, setQuery] = useState('');
+  const [accessBusy, setAccessBusy] = useState(false);
   const [orderDirty, setOrderDirty] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -150,7 +165,11 @@ function ProtectedAdminDashboard() {
     saveState === 'dirty' ||
     saveState === 'error';
   const saving =
-    uploading || orderBusy || promotionPending.busy || saveState === 'saving';
+    accessBusy ||
+    uploading ||
+    orderBusy ||
+    promotionPending.busy ||
+    saveState === 'saving';
   useEffect(() => {
     guard.updatePending({ dirty: pending, busy: saving });
   }, [guard, pending, saving]);
@@ -324,7 +343,7 @@ function ProtectedAdminDashboard() {
         </div>
         <nav aria-label="Secciones del administrador">
           <p className="admin-nav-caption">Tienda</p>
-          {tabs.slice(0, 3).map((item) => (
+          {tabs.slice(0, 4).map((item) => (
             <button
               type="button"
               key={item.id}
@@ -339,7 +358,7 @@ function ProtectedAdminDashboard() {
           ))}
           <details className="admin-extra-tools">
             <summary>Otras herramientas</summary>
-            {tabs.slice(3).map((item) => (
+            {tabs.slice(4).map((item) => (
               <button
                 type="button"
                 key={item.id}
@@ -410,6 +429,9 @@ function ProtectedAdminDashboard() {
             onDirtyChange={setOrderDirty}
             onBusyChange={setOrderBusy}
           />
+        ) : null}
+        {tab === 'access' ? (
+          <AdminStorefrontAccess onBusyChange={setAccessBusy} />
         ) : null}
         {tab === 'messages' || tab === 'metrics' ? (
           <aside className="admin-local-banner">
